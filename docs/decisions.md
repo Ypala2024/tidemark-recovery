@@ -27,3 +27,7 @@
 - Bug: Chrome fires `change` while a year is half-typed (0002…), the page re-checked the form, showed an error and moved focus, so the year could not be typed.
 - Fix: re-check on change only once every filled date has a 4-digit year ≥ 2010; errors move focus only when the person presses "Show my deadlines".
 - Every date box now has min 2010-01-01 and max today; earlier dates get "Use a date from 2010 to today."
+
+## D22: Damage-log examples look like examples (14 Dec 2026)
+- In a real test the grey placeholders ("Sofa", "450", "Kitchen") read as filled-in values: the user pressed Save item on empty fields and typed an item into Room name.
+- Fix: placeholders start with "e.g." and are dimmer italic; Room name has a hint: type a room or tap one, then add what was damaged under that room.

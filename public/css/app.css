@@ -127,7 +127,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 40px;
   background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
   background-position: calc(100% - 22px) 21px, calc(100% - 16px) 21px; background-size: 6px 6px; background-repeat: no-repeat; }
 textarea { min-height: 80px; resize: vertical; }
-input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.55); }
+input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.45); font-style: italic; }
 .field { margin-bottom: 14px; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 400; font-size: var(--t-body); }
 .check input { width: 24px; height: 24px; accent-color: var(--accent); }

@@ -49,7 +49,8 @@
       <form id="room-form" novalidate>
         <div class="field">
           <label for="room-name">Room name</label>
-          <input type="text" id="room-name" name="room" maxlength="60" autocomplete="off" placeholder="Kitchen">
+          <span class="hint" id="hint-room-name">Type a room or tap one below. Then add what was damaged under that room.</span>
+          <input type="text" id="room-name" name="room" maxlength="60" autocomplete="off" placeholder="e.g. Kitchen" aria-describedby="hint-room-name">
         </div>
         <div class="quick-rooms" id="quick-rooms" role="group" aria-label="Quick picks"></div>
         <div class="row">

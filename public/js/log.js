@@ -109,11 +109,11 @@ function roomCard(room) {
   const submitBtn = h("button", { class: "btn primary", type: "submit" }, "Save item");
   const cancelBtn = h("button", { class: "linkbtn", type: "button", hidden: true }, "Cancel edit");
   const form = h("form", { class: "no-print", novalidate: true, "data-room": room.id },
-    h("div", { class: "field" }, h("label", { for: ids.name }, "Item"), h("input", { type: "text", id: ids.name, name: "name", maxlength: "80", placeholder: "Sofa", autocomplete: "off" })),
-    h("div", { class: "field" }, h("label", { for: ids.desc }, "What happened"), h("textarea", { id: ids.desc, name: "description", maxlength: "500", rows: "2", placeholder: "Soaked by 8 inches of water" })),
+    h("div", { class: "field" }, h("label", { for: ids.name }, "Item"), h("input", { type: "text", id: ids.name, name: "name", maxlength: "80", placeholder: "e.g. Sofa", autocomplete: "off" })),
+    h("div", { class: "field" }, h("label", { for: ids.desc }, "What happened"), h("textarea", { id: ids.desc, name: "description", maxlength: "500", rows: "2", placeholder: "e.g. Soaked by 8 inches of water" })),
     h("div", { class: "field" }, h("label", { for: ids.val }, "Estimated value (USD)"),
       h("span", { class: "hint", id: ids.valHint }, "Leave blank if you don't know yet."),
-      h("input", { type: "text", id: ids.val, name: "value", inputmode: "decimal", placeholder: "450", autocomplete: "off", "aria-describedby": ids.valHint })),
+      h("input", { type: "text", id: ids.val, name: "value", inputmode: "decimal", placeholder: "e.g. 450", autocomplete: "off", "aria-describedby": ids.valHint })),
     h("label", { class: "check", for: ids.photo }, h("input", { type: "checkbox", id: ids.photo, name: "photo" }), "I took a photo of this"),
     h("div", { class: "row" }, submitBtn, cancelBtn, status));
 
