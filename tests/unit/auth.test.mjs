@@ -56,3 +56,22 @@ test("not configured -> 503; network failure -> 503", async () => {
   assert.equal((await requireSuperAdmin(req("Bearer " + TOKEN), { url: "", key: "", fetchImpl: fake() })).status, 503);
   assert.equal((await requireSuperAdmin(req("Bearer " + TOKEN), opts(async () => { throw new Error("down"); }))).status, 503);
 });
+
+test("every Supabase call carries a timeout signal; a hung login service fails closed with 503 (N5)", async () => {
+  const f = fake();
+  await requireSuperAdmin(req("Bearer " + TOKEN), opts(f));
+  const signals = [];
+  const g = async (url, init) => { signals.push(init.signal); return f(url, init); };
+  await requireSuperAdmin(req("Bearer " + TOKEN), opts(g));
+  assert.equal(signals.length, 2);
+  for (const s of signals) assert.ok(s instanceof AbortSignal);
+  // AbortSignal.timeout timers don't keep Node alive, so the fake holds the loop open until it is aborted.
+  const hang = (url, init) => new Promise((_, reject) => {
+    const keep = setTimeout(() => {}, 5000);
+    init.signal.addEventListener("abort", () => { clearTimeout(keep); reject(init.signal.reason); });
+  });
+  const r = await requireSuperAdmin(req("Bearer " + TOKEN), { ...opts(hang), timeoutMs: 20 });
+  assert.deepEqual([r.ok, r.status], [false, 503]);
+  const { SUPABASE_TIMEOUT_MS } = await import("../../netlify/lib/auth.mjs");
+  assert.equal(SUPABASE_TIMEOUT_MS, 8000);
+});
