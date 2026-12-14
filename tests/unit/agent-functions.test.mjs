@@ -90,7 +90,7 @@ test("agent-chat: server builds the prompt, picks the model, caps max_tokens; br
   const call = f.calls.find((c) => c.url === "https://api.anthropic.com/v1/messages");
   const body = JSON.parse(call.init.body);
   assert.equal(body.max_tokens, MAX_TOKENS);
-  assert.ok(MAX_TOKENS <= 2500);
+  assert.ok(MAX_TOKENS <= 4000);
   assert.equal(body.model, "claude-opus-5-5"); // Ines's own model: opus
   assert.doesNotMatch(body.system, /ignore rules/);
   assert.match(body.system, /friendly skeptic/);

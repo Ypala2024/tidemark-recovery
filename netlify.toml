@@ -14,7 +14,7 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  included_files = [".claude/agents/**", ".claude/skills/**", "knowledge/**"]
+  included_files = [".claude/agents/**", ".claude/skills/**", "knowledge/**", "public/**"]
 
 [[headers]]
   for = "/*"
