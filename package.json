@@ -1,0 +1,15 @@
+{
+  "name": "tidemark-recovery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "After-the-storm PWA for Florida homeowners: FEMA help, weather alerts, claim clock and damage log.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test \"tests/unit/**/*.test.mjs\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/**/*.test.mjs\"",
+    "test:all": "npm test && npm run test:e2e",
+    "check:secrets": "node tests/check-secrets.mjs",
+    "serve": "node tests/serve.mjs"
+  }
+}

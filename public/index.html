@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tidemark Recovery: after the storm</title>
+  <meta name="description" content="After the storm: FEMA help, weather alerts, your claim clock and a damage log, for Florida homeowners.">
+  <meta name="theme-color" content="#0b1f33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tidemark">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/home.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
+    <a class="top-link" href="/agents.html">Agents</a>
+  </header>
+  <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
+  <main id="main">
+    <section class="page-intro">
+      <h1>After the storm</h1>
+      <p>See if FEMA help is open in your county, check weather alerts, keep your claim clock and log your damage.</p>
+    </section>
+
+    <section class="card glass" aria-labelledby="county-h">
+      <h2 id="county-h">Which county are you in?</h2>
+      <label for="county" class="visually-hidden">Florida county</label>
+      <select id="county" name="county">
+        <option value="">Choose your county</option>
+      </select>
+      <p class="small" id="county-note">We remember your county on this phone only.</p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card glass" id="fema-card" aria-labelledby="fema-h">
+        <div class="card-head"><h2 id="fema-h">FEMA help</h2><span id="fema-chip"></span></div>
+        <div id="fema-body" aria-live="polite"><p class="muted">Pick your county to see if FEMA individual help is open.</p></div>
+        <p class="source">Source: FEMA OpenFEMA, Disaster Declarations Summaries v2. This product uses the FEMA OpenFEMA API but is not endorsed by FEMA.</p>
+      </section>
+
+      <section class="card glass" id="alerts-card" aria-labelledby="alerts-h">
+        <div class="card-head"><h2 id="alerts-h">Weather alerts now</h2><span id="alerts-chip"></span></div>
+        <div id="alerts-body" aria-live="polite"><p class="muted">Pick your county to see active weather alerts.</p></div>
+        <p class="source">Source: National Weather Service</p>
+      </section>
+    </div>
+
+    <section class="card glass" aria-labelledby="clock-h">
+      <h2 id="clock-h">Your claim clock</h2>
+      <div id="clock-teaser"><p class="muted">Enter your landfall date and the date you reported your claim. We'll show every deadline and the law behind it.</p></div>
+      <p class="disclaimer">General information, not legal advice. Your policy may have other deadlines. Talk to your insurer or a licensed professional.</p>
+      <a class="btn primary" href="/claim.html">Open your claim clock</a>
+    </section>
+
+    <section class="card glass" aria-labelledby="log-h">
+      <h2 id="log-h">Damage log</h2>
+      <div id="log-teaser"><p class="muted">Log damage room by room, then print it for your adjuster. It stays on this phone.</p></div>
+      <a class="btn" href="/log.html">Open your damage log</a>
+    </section>
+
+    <section class="card glass no-print" id="install-card" aria-labelledby="install-h" hidden>
+      <h2 id="install-h">Keep it on your home screen</h2>
+      <p id="install-text"></p>
+      <button class="btn primary" id="install-btn" type="button" hidden>Install app</button>
+    </section>
+  </main>
+  <footer class="site">
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+  </footer>
+  <nav class="tabbar glass" aria-label="Main">
+    <a href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a href="/claim.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg><span>Claim</span></a>
+    <a href="/log.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Log</span></a>
+    <a href="/how.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M14 20c0-2.5 1.5-4 3.5-4S21 17.5 21 20"/></svg><span>How</span></a>
+    <a href="/resources.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span>Sources</span></a>
+  </nav>
+</body>
+</html>

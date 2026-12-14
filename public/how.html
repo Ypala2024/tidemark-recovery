@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How it works · Tidemark Recovery</title>
+  <meta name="description" content="After the storm: FEMA help, weather alerts, your claim clock and a damage log, for Florida homeowners.">
+  <meta name="theme-color" content="#0b1f33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tidemark">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+
+  <script type="module" src="/js/pwa.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
+    <a class="top-link" href="/agents.html">Agents</a>
+  </header>
+  <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
+  <main id="main">
+    <section class="page-intro">
+      <h1>How it works</h1>
+      <p>Tidemark Recovery was planned and built by a team of 13 AI agents with one human owner, Yogith Pala, for ISM 6427 at FAU. It is a companion to Tidemark.</p>
+    </section>
+
+    <section class="card glass" aria-labelledby="app-h">
+      <h2 id="app-h">What happens when you use the app</h2>
+      <ul class="plain">
+        <li><strong>FEMA help</strong> comes from FEMA's OpenFEMA Disaster Declarations Summaries. We read the row for your county. If your county has no row but there is a statewide declaration with individual help, we say statewide help is open. If FEMA can't be reached, we say so. We never guess "not declared".</li>
+        <li><strong>Weather alerts</strong> come from the National Weather Service, filtered to your county. Expired alerts are hidden.</li>
+        <li><strong>Your claim clock</strong> is worked out on your phone from the dates you enter, using the 2025 Florida Statutes. Every deadline shows its statute.</li>
+        <li><strong>Your damage log</strong> is saved only in this browser on this phone (localStorage). No photos are stored and nothing is uploaded.</li>
+        <li>The app works offline once you have opened it. Live data shows when it was last updated.</li>
+      </ul>
+    </section>
+
+    <section class="card glass" aria-labelledby="team-h">
+      <h2 id="team-h">The agent team</h2>
+      <p class="small">Each agent has its own instructions, shared skills and a knowledge folder of official sources. The model is the size of "brain" it uses: we pay for the biggest only where a mistake is expensive.</p>
+      <ul class="team" role="list">
+          <li class="glass card"><h3>Marlowe <span class="small">· orchestrator · opus</span></h3><p class="small">Plans the work in waves, runs ready experts in parallel, passes results between them and has them review each other. The only agent the owner talks to.</p></li>
+          <li class="glass card"><h3>Juno <span class="small">· agent-builder · sonnet</span></h3><p class="small">Builds, improves and retires agents and skills when they underperform.</p></li>
+          <li class="glass card"><h3>Theo <span class="small">· software-architect · opus</span></h3><p class="small">Structure, file layout, data flow and decision records.</p></li>
+          <li class="glass card"><h3>Dale <span class="small">· openfema-nws-integrator · sonnet</span></h3><p class="small">OpenFEMA and National Weather Service queries, fields, caching and errors.</p></li>
+          <li class="glass card"><h3>Celeste <span class="small">· florida-claims-expert · opus</span></h3><p class="small">Florida claim deadlines and FEMA help wording. Information, never legal advice.</p></li>
+          <li class="glass card"><h3>Nico <span class="small">· pwa-mobile-engineer · sonnet</span></h3><p class="small">Manifest, icons, service worker, offline and install on iPhone and Android.</p></li>
+          <li class="glass card"><h3>Ines <span class="small">· security-engineer · opus</span></h3><p class="small">Secrets, role checks, the commit allow-list, headers and rate limits. Has veto power.</p></li>
+          <li class="glass card"><h3>Ravi <span class="small">· agent-console-engineer · opus</span></h3><p class="small">This Agents page: Claude chat and GitHub commits from Netlify Functions.</p></li>
+          <li class="glass card"><h3>Mae <span class="small">· supabase-auth-engineer · sonnet</span></h3><p class="small">Email and Google login, the profiles table, row-level security and the super admin role.</p></li>
+          <li class="glass card"><h3>Sable <span class="small">· ui-designer-apple-liquid-glass · sonnet</span></h3><p class="small">The liquid-glass look: depth, blur, type, colour and contrast.</p></li>
+          <li class="glass card"><h3>Wren <span class="small">· ux-designer-apple-hig · sonnet</span></h3><p class="small">The journey, empty and error states, microcopy and micro-interactions.</p></li>
+          <li class="glass card"><h3>Otto <span class="small">· qa-engineer · sonnet</span></h3><p class="small">Unit tests, the phone-size browser check and the release gate.</p></li>
+          <li class="glass card"><h3>Bea <span class="small">· netlify-engineer · haiku</span></h3><p class="small">netlify.toml, functions, environment variables, headers and deploys.</p></li>
+      </ul>
+    </section>
+
+    <section class="card glass" aria-labelledby="int-h">
+      <h2 id="int-h">The interviews</h2>
+      <p class="small">Before any code, the owner interviewed four experts. Their answers became decisions the code follows.</p>
+      <ul class="plain">
+        <li><a href="https://github.com/Ypala2024/tidemark-recovery/blob/main/docs/agent-interviews/01-architect.md">Theo, architect</a>: the architecture diagram, the file plan and the three biggest risks (the Agents page, wrong or stale deadlines, stale offline data).</li>
+        <li><a href="https://github.com/Ypala2024/tidemark-recovery/blob/main/docs/agent-interviews/02-openfema-nws-integrator.md">Dale, data integrator</a>: the exact FEMA and NWS calls, the "individual help open" rule, the statewide rule and dropping expired alerts.</li>
+        <li><a href="https://github.com/Ypala2024/tidemark-recovery/blob/main/docs/agent-interviews/03-claims-expert.md">Celeste, claims expert</a>: every deadline for a 9 Oct 2026 landfall, the on-screen wording, the "done" status and the insurer-estimate deadline.</li>
+        <li><a href="https://github.com/Ypala2024/tidemark-recovery/blob/main/docs/agent-interviews/04-security.md">Ines, security engineer</a>: who may use the Agents page, which files agents may never change, the kill switch and the environment variables.</li>
+      </ul>
+    </section>
+
+    <section class="card glass" aria-labelledby="build-h">
+      <h2 id="build-h">How the app was built</h2>
+      <ol class="plain">
+        <li><strong>Research:</strong> official sources first (FEMA, NWS, Florida Statutes, Netlify, Supabase, Apple HIG), saved in <code>docs/</code> with dates.</li>
+        <li><strong>Team:</strong> 13 agents, 12 shared skills, one knowledge folder per agent.</li>
+        <li><strong>Interviews:</strong> four experts answered the owner's questions; their decisions are in <code>docs/decisions.md</code>.</li>
+        <li><strong>Waves:</strong> the orchestrator planned the build in waves: logic and data first, then pages and plumbing, then reviews (security, QA, design cross-review, claims copy check), then fixes.</li>
+        <li><strong>Release gate:</strong> unit tests, a phone-size browser check and a secrets scan must pass before anything reaches <code>main</code>. Netlify deploys from <code>main</code>.</li>
+      </ol>
+      <p class="small">The full build report, including exactly which steps ran in parallel, is in <a href="https://github.com/Ypala2024/tidemark-recovery/blob/main/docs/build-report.md">docs/build-report.md</a>.</p>
+    </section>
+
+    <section class="card glass" aria-labelledby="console-h">
+      <h2 id="console-h">The Agents page</h2>
+      <p>The owner can chat with any agent on the <a href="/agents.html">Agents page</a>. Agents can propose changes, but nothing is committed until the owner reads the diff and approves it. Agents can never touch login, the service worker, security headers, the server functions or their own rules.</p>
+    </section>
+  </main>
+  <footer class="site">
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+  </footer>
+  <nav class="tabbar glass" aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a href="/claim.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg><span>Claim</span></a>
+    <a href="/log.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Log</span></a>
+    <a href="/how.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M14 20c0-2.5 1.5-4 3.5-4S21 17.5 21 20"/></svg><span>How</span></a>
+    <a href="/resources.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span>Sources</span></a>
+  </nav>
+</body>
+</html>

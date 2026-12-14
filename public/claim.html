@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Claim clock · Tidemark Recovery</title>
+  <meta name="description" content="After the storm: FEMA help, weather alerts, your claim clock and a damage log, for Florida homeowners.">
+  <meta name="theme-color" content="#0b1f33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tidemark">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/claim.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
+    <a class="top-link" href="/agents.html">Agents</a>
+  </header>
+  <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
+  <main id="main">
+    <section class="page-intro">
+      <h1>Your claim clock</h1>
+      <p>Enter your dates. You'll see every deadline, whose turn it is, and the Florida law behind it.</p>
+    </section>
+    <p class="disclaimer">General information, not legal advice. Your policy may have other deadlines. Talk to your insurer or a licensed professional.</p>
+
+    <form id="claim-form" class="card glass no-print" novalidate>
+      <div class="field">
+        <label for="dateOfLoss">Landfall date (date of loss)<span class="hint">For storms, the date of loss is the landfall date or the date NOAA verifies the event.</span></label>
+        <input type="date" id="dateOfLoss" name="dateOfLoss" required>
+      </div>
+      <div class="field">
+        <label for="dateReported">Date you reported your claim to your insurer<span class="hint">Leave it empty if you haven't reported yet.</span></label>
+        <input type="date" id="dateReported" name="dateReported">
+      </div>
+      <div class="field">
+        <label for="proofOfLossDate">Date your insurer got your proof-of-loss<span class="hint">Optional</span></label>
+        <input type="date" id="proofOfLossDate" name="proofOfLossDate">
+      </div>
+      <div class="field">
+        <label for="estimateDate">Date your insurer's adjuster wrote the estimate<span class="hint">Optional</span></label>
+        <input type="date" id="estimateDate" name="estimateDate">
+      </div>
+      <div class="row">
+        <button class="btn primary" type="submit">Show my deadlines</button>
+        <button class="btn" type="button" id="clear-dates">Clear dates</button>
+      </div>
+      <p class="small">Your dates are saved on this phone only.</p>
+      <p id="form-error" class="notice error" role="alert" hidden></p>
+    </form>
+
+    <section id="clock" aria-labelledby="deadlines-h" hidden>
+      <h2 id="deadlines-h">Your deadlines</h2>
+      <p id="clock-header" class="muted"></p>
+      <div id="clock-list" aria-live="polite"></div>
+      <div class="row no-print" id="clock-actions">
+        <button class="btn primary" type="button" id="ics-btn">Add to calendar (.ics)</button>
+        <button class="btn" type="button" id="print-clock">Print</button>
+      </div>
+      <p class="small" id="ics-note"></p>
+      <p class="disclaimer">General information, not legal advice. Your policy may have other deadlines. Talk to your insurer or a licensed professional.</p>
+    </section>
+  </main>
+  <footer class="site">
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+  </footer>
+  <nav class="tabbar glass" aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a href="/claim.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg><span>Claim</span></a>
+    <a href="/log.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Log</span></a>
+    <a href="/how.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M14 20c0-2.5 1.5-4 3.5-4S21 17.5 21 20"/></svg><span>How</span></a>
+    <a href="/resources.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span>Sources</span></a>
+  </nav>
+</body>
+</html>
