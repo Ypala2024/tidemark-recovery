@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Damage log · Tidemark Recovery</title>
+  <meta name="description" content="After the storm: FEMA help, weather alerts, your claim clock and a damage log, for Florida homeowners.">
+  <meta name="theme-color" content="#0b1f33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tidemark">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/log.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
+    <a class="top-link" href="/agents.html">Agents</a>
+  </header>
+  <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
+  <main id="main">
+    <section class="page-intro">
+      <h1>Damage log</h1>
+      <p>Room by room. It stays on this phone and is never uploaded. Photos stay in your camera roll: here you just mark that you took one.</p>
+    </section>
+
+    <div class="print-only" id="print-head">
+      <h1>Damage log for my adjuster</h1>
+      <p id="print-meta"></p>
+    </div>
+
+    <section class="card glass" aria-labelledby="total-h">
+      <div class="total-bar"><h2 id="total-h">Total estimated value</h2><span class="amount" id="grand-total">$0.00</span></div>
+      <p class="small" id="total-count">No items yet.</p>
+      <div class="row no-print">
+        <button class="btn primary" type="button" id="print-btn">Print / Save as PDF</button>
+      </div>
+    </section>
+
+    <section class="card glass no-print" aria-labelledby="addroom-h">
+      <h2 id="addroom-h">Add a room</h2>
+      <form id="room-form" novalidate>
+        <div class="field">
+          <label for="room-name">Room name</label>
+          <input type="text" id="room-name" name="room" maxlength="60" autocomplete="off" placeholder="Kitchen">
+        </div>
+        <div class="quick-rooms" id="quick-rooms" aria-label="Quick picks"></div>
+        <div class="row">
+          <button class="btn primary" type="submit">Add room</button>
+          <span id="room-saved" class="saved-pop" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <div id="rooms"></div>
+
+    <section class="card glass no-print" aria-labelledby="details-h">
+      <h2 id="details-h">Claim details for the printout</h2>
+      <div class="field">
+        <label for="claim-number">Claim number<span class="hint">Optional. Saved on this phone only.</span></label>
+        <input type="text" id="claim-number" maxlength="40" autocomplete="off">
+      </div>
+    </section>
+
+    <section class="card glass no-print" aria-labelledby="clear-h">
+      <h2 id="clear-h">Start over</h2>
+      <p class="small">This removes every room and item from this phone. It can't be undone.</p>
+      <button class="btn danger" type="button" id="clear-log">Delete my whole log</button>
+    </section>
+  </main>
+  <footer class="site">
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+  </footer>
+  <nav class="tabbar glass" aria-label="Main">
+    <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>
+    <a href="/claim.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M9 2h6"/></svg><span>Claim</span></a>
+    <a href="/log.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Log</span></a>
+    <a href="/how.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M14 20c0-2.5 1.5-4 3.5-4S21 17.5 21 20"/></svg><span>How</span></a>
+    <a href="/resources.html"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/></svg><span>Sources</span></a>
+  </nav>
+</body>
+</html>

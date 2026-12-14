@@ -5,7 +5,7 @@ export function femaUrl(fips, since = "2025-01-01T00:00:00.000Z") {
     $filter: `state eq 'FL' and (fipsCountyCode eq '${fips}' or fipsCountyCode eq '000') and declarationDate ge '${since}'`,
     $orderby: "declarationDate desc",
     $top: "20",
-    $select: "femaDeclarationString,disasterNumber,declarationType,declarationDate,incidentType,declarationTitle,ihProgramDeclared,iaProgramDeclared,designatedArea,lastIAFilingDate,fipsCountyCode",
+    $select: "femaDeclarationString,disasterNumber,fipsCountyCode,declarationType,declarationDate,incidentType,declarationTitle,ihProgramDeclared,iaProgramDeclared,paProgramDeclared,incidentBeginDate,incidentEndDate,designatedArea,lastIAFilingDate,designatedIncidentTypes",
   });
   return "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?" + p.toString();
 }

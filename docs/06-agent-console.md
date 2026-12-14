@@ -18,13 +18,20 @@
 - Token: **fine-grained PAT, only this repository, Contents: Read and write**, 90-day expiry.
 - Source: https://docs.github.com/en/rest/repos/contents · https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
 
-## Security rules (in order)
-1. Every agent function verifies the Supabase access token (`GET {SUPABASE_URL}/auth/v1/user`) **and** that `profiles.role = 'super_admin'`.
-2. Path allow-list: agents may change only `public/**` (not `public/_headers`) and `knowledge/**`. Never `netlify/`, `.claude/`, `supabase/`, `netlify.toml`.
-3. File size cap (200 KB) and at most 5 files per change.
-4. No secrets in the browser; keys only in Netlify env vars.
+## Security rules (in order; Ines, interview 4 and decision D10)
+1. Every agent function verifies the Supabase access token (`GET {SUPABASE_URL}/auth/v1/user`) **and** that `profiles.role = 'super_admin'`, on every request, with no caching.
+2. Secrets only in Netlify env vars; `/api/config` returns only the two public Supabase values.
+3. Path allow-list, enforced on the server: agents may change only `public/**` (not `public/_headers`, `public/_redirects`, `public/sw.js`, `public/js/auth.js`, `public/agents.html`, `public/js/agents.js` or vendored libraries) and their **own** `knowledge/<agent>/**`. Never `netlify/`, `.claude/`, `supabase/`, `netlify.toml`. Case tricks, URL-encoding and `..` are rejected.
+4. File size cap (200 KB) and at most 5 files per change; server-side model choice and `max_tokens` cap.
 5. Simple rate limit per user (in-memory per function instance) + a low monthly spend limit in the Anthropic console.
-6. Kill switch: env `AGENTS_ENABLED=false` turns the console off.
+6. Kill switch: agents run only when `AGENTS_ENABLED` is exactly `"true"`; anything else returns 503.
+
+## Rollback runbook (Ines R12)
+1. Set `AGENTS_ENABLED=false` and trigger a redeploy.
+2. In Netlify → Deploys, publish the last good deploy (instant).
+3. Revert the bad commits on `main`, otherwise the next push re-ships them.
+4. If anything suggests theft, rotate `GITHUB_TOKEN` and `ANTHROPIC_API_KEY` and sign out all sessions in Supabase.
+5. If `sw.js` was involved, ship a new `sw.js` with a new `CACHE` version (only through Claude Code; agents can't edit it).
 
 ## Time limits
 Netlify synchronous functions have a **60-second** execution limit (docs: Functions overview, "Default deployment options"). A single agent reply with `max_tokens` ≈ 2,500 on sonnet fits. Long multi-agent jobs are out of scope for the console: they run in Claude Code.
