@@ -21,7 +21,7 @@
 ## Security rules (in order; Ines, interview 4 and decision D10)
 1. Every agent function verifies the Supabase access token (`GET {SUPABASE_URL}/auth/v1/user`) **and** that `profiles.role = 'super_admin'`, on every request, with no caching.
 2. Secrets only in Netlify env vars; `/api/config` returns only the two public Supabase values.
-3. Path allow-list, enforced on the server: agents may change only `public/**` (not `public/_headers`, `public/_redirects`, `public/sw.js`, `public/js/auth.js`, `public/agents.html`, `public/js/agents.js` or vendored libraries) and their **own** `knowledge/<agent>/**`. Never `netlify/`, `.claude/`, `supabase/`, `netlify.toml`. Case tricks, URL-encoding and `..` are rejected.
+3. Path allow-list, enforced on the server: agents may change only `public/**` (not `public/_headers`, `public/_redirects`, `public/sw.js`, `public/js/auth.js`, `public/agents.html`, `public/js/agents.js`, `public/css/app.css` or vendored libraries) and their **own** `knowledge/<agent>/**`. Never `netlify/`, `.claude/`, `supabase/`, `netlify.toml`. Case tricks, URL-encoding and `..` are rejected.
 4. File size cap (200 KB) and at most 5 files per change; server-side model choice and `max_tokens` cap.
 5. Simple rate limit per user (in-memory per function instance) + a low monthly spend limit in the Anthropic console.
 6. Kill switch: agents run only when `AGENTS_ENABLED` is exactly `"true"`; anything else returns 503.

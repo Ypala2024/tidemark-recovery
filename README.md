@@ -57,7 +57,7 @@ With the Netlify CLI, `netlify dev` runs the real functions (set env vars in `.e
 **Supabase JS from jsDelivr** is pinned to `@supabase/supabase-js@2.120.0` with an SRI hash computed from the npm package. To verify: `curl -s https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js | openssl dgst -sha384 -binary | openssl base64 -A` must match the `integrity` in `public/agents.html`. If you use a custom Supabase domain, add it to `connect-src` in `netlify.toml`.
 
 ## Security in one paragraph
-Only `super_admin` can use the Agents page and every agent function re-checks the token and role on the server. Agents may change only `public/**` (not `_headers`, `_redirects`, `sw.js`, `js/auth.js`, `agents.html`, `js/agents.js` or vendored libraries) and their own `knowledge/<agent>/` folder; the allow-list rejects case tricks, URL-encoding and `..`. The server picks the model and caps reply length. Rollback runbook: `docs/06-agent-console.md`. Decisions: `docs/decisions.md`.
+Only `super_admin` can use the Agents page and every agent function re-checks the token and role on the server. Agents may change only `public/**` (not `_headers`, `_redirects`, `sw.js`, `js/auth.js`, `agents.html`, `js/agents.js`, `css/app.css` or vendored libraries) and their own `knowledge/<agent>/` folder; the allow-list rejects case tricks, URL-encoding and `..`. The server picks the model and caps reply length. Rollback runbook: `docs/06-agent-console.md`. Decisions: `docs/decisions.md`.
 
 ## Data sources
 FEMA OpenFEMA Disaster Declarations Summaries v2 (this product uses the FEMA OpenFEMA API but is not endorsed by FEMA) · National Weather Service API · Florida Statutes §627.70131 and §627.70132 (2025).

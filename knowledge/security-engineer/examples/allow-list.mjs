@@ -2,7 +2,7 @@
 // The live, tested version is netlify/lib/allow-list.mjs; this example mirrors its rules.
 // The earlier example here was too loose (it allowed public/_Headers, public//_headers,
 // public/%2e%2e/netlify.toml and more): see docs/agent-interviews/04-security.md R4.
-const DENIED = new Set(["public/_headers", "public/_redirects", "public/sw.js", "public/js/auth.js", "public/agents.html", "public/js/agents.js"]);
+const DENIED = new Set(["public/_headers", "public/_redirects", "public/sw.js", "public/js/auth.js", "public/agents.html", "public/js/agents.js", "public/css/app.css"]);
 export function allowed(p, agent) {
   if (typeof p !== "string" || p.length === 0 || p.length > 200) return false;
   if (!/^[A-Za-z0-9._/-]+$/.test(p) || p.startsWith("/") || p.endsWith("/")) return false;
