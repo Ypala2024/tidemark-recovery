@@ -67,5 +67,5 @@ A deploy-ready, installable Netlify PWA that tells a Florida homeowner whether F
 ## Decisions left for the owner
 - Run the Supabase SQL, set the env vars, set up Google OAuth and promote yourself (README steps 2–7).
 - Check the 2026 Florida Statutes for changes to §627.70131/§627.70132 (Celeste could not reach flsenate.gov).
-- Optional hardening: deny `public/css/app.css` to agents too, since a CSS change could hide parts of a future diff on the Agents page (not in D10, so not done without your approval).
-- Optional: narrow `connect-src` from `https://*.supabase.co` to your exact project URL.
+- Done after your approval: `public/css/app.css` is now protected from agents (decision D18, with tests for the exact, upper-case and URL-encoded paths).
+- Later: narrow `connect-src` from `https://*.supabase.co` to your exact project URL once you send it after deploy.

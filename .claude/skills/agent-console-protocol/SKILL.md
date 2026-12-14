@@ -14,7 +14,7 @@ An agent that wants to change files ends its reply with exactly one block:
 ````
 - Full file content, not a patch. Max 5 files, 200 KB each (UTF-8 bytes). Summary: one line, at most 120 characters. No duplicate paths.
 - Allowed paths (decision D10, `netlify/lib/allow-list.mjs`):
-  - `public/**` **except** `public/_headers`, `public/_redirects`, `public/sw.js`, `public/js/auth.js`, `public/agents.html`, `public/js/agents.js` and any vendored library (`vendor/`, `*.min.js`, `*.min.css`).
+  - `public/**` **except** `public/_headers`, `public/_redirects`, `public/sw.js`, `public/js/auth.js`, `public/agents.html`, `public/js/agents.js`, `public/css/app.css` (D18) and any vendored library (`vendor/`, `*.min.js`, `*.min.css`).
   - `knowledge/<your-own-agent-name>/**` only.
   - Rejected: case tricks (`public/_Headers`, `public/SW.js`), URL-encoding (`%2e%2e`), `.`/`..` segments, `//`, `\`, leading `/`, hidden files, control characters, anything outside `[A-Za-z0-9._/-]`, paths over 200 characters.
 - Agents run only when `AGENTS_ENABLED` is exactly `"true"`. The server picks the model (`AGENT_MODEL` → agent's own → sonnet) and caps `max_tokens` at 2,500.

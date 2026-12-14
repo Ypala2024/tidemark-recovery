@@ -11,6 +11,7 @@ export const DENIED_FILES = new Set([
   "public/js/auth.js",
   "public/agents.html",
   "public/js/agents.js",
+  "public/css/app.css", // D18: a CSS change could hide parts of a later diff on the Agents page
 ]);
 const DENIED_PREFIXES = ["public/_headers/", "public/_redirects/"];
 

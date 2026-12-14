@@ -160,6 +160,9 @@ test("agent-commit: denied path -> 400 and GitHub is never called", async () => 
     [{ path: "netlify/functions/agent-commit.mjs", content: "x" }],
     [{ path: "knowledge/security-engineer/docs/x.md", content: "x" }],
     [{ path: "public/js/auth.js", content: "x" }],
+    [{ path: "public/css/app.css", content: "x" }],
+    [{ path: "public/CSS/App.CSS", content: "x" }],
+    [{ path: "public/css/app%2ecss", content: "x" }],
   ]) {
     const f = net();
     const res = await makeAgentCommitHandler({ fetchImpl: f, getEnv: getEnv(), enabled: () => true, root: ROOT, limiter: looseLimiter() })(post("https://x/api/agent-commit", { agent: "qa-engineer", summary: "s", files }));

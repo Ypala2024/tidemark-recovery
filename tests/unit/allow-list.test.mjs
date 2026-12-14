@@ -5,7 +5,7 @@ import { checkPath, isAllowedPath } from "../../netlify/lib/allow-list.mjs";
 const A = "qa-engineer";
 
 test("allowed: ordinary public files and the agent's own knowledge folder", () => {
-  for (const p of ["public/index.html", "public/js/deadlines.js", "public/css/app.css", "public/js/home.js", "public/icons/icon-192.png",
+  for (const p of ["public/index.html", "public/js/deadlines.js", "public/css/print.css", "public/js/home.js", "public/icons/icon-192.png",
     "knowledge/qa-engineer/docs/x.md", "knowledge/qa-engineer/examples/deadline.test.mjs", "knowledge/qa-engineer/README.md"]) {
     assert.ok(isAllowedPath(p, A), p);
   }
@@ -19,7 +19,7 @@ test("denied: protected files from Ines's decision record (D10)", () => {
 
 test("denied: case tricks", () => {
   for (const p of ["public/_Headers", "public/_HEADERS", "public/_Redirects", "public/SW.js", "public/Sw.JS", "public/JS/Auth.js",
-    "public/js/AUTH.js", "public/Agents.html", "public/js/Agents.js", "Public/index.html", "PUBLIC/sw.js", "Knowledge/qa-engineer/x.md",
+    "public/js/AUTH.js", "public/Agents.html", "public/CSS/App.css", "public/css/APP.CSS", "public/js/Agents.js", "Public/index.html", "PUBLIC/sw.js", "Knowledge/qa-engineer/x.md",
     "knowledge/QA-engineer/x.md"]) {
     assert.equal(isAllowedPath(p, A), false, p);
   }
@@ -59,6 +59,15 @@ test("denied: _headers/_redirects as folders, vendored libraries", () => {
   for (const p of ["public/_redirects/x", "public/_headers/y", "public/vendor/supabase.js", "public/js/vendor/lib.js", "public/js/supabase.min.js", "public/css/x.min.css"]) {
     assert.equal(isAllowedPath(p, A), false, p);
   }
+});
+
+test("denied: public/css/app.css (D18) exact, upper-case and URL-encoded variants", () => {
+  for (const p of ["public/css/app.css", "public/CSS/APP.CSS", "public/Css/App.Css", "public/css/app%2ecss", "public/css%2Fapp.css",
+    "public/%63ss/app.css", "public/css/./app.css", "public/js/../css/app.css", "public//css/app.css", "public/css/app.css%00"]) {
+    assert.equal(isAllowedPath(p, A), false, p);
+  }
+  assert.match(checkPath("public/css/app.css", A).reason, /protected/);
+  assert.ok(isAllowedPath("public/css/print.css", A), "other stylesheets stay editable");
 });
 
 test("knowledge: an agent may write only its own folder", () => {
