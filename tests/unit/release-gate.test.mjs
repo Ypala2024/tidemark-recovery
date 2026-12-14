@@ -70,7 +70,7 @@ test("netlify.toml: publish, functions, included_files, per-page strict CSP (jsD
       assert.equal(list.length, 1, `${p} must have exactly one CSP`);
       const csp = list[0];
       assert.match(csp, /default-src 'self'/, p);
-      assert.match(csp, /connect-src 'self' https:\/\/\*\.supabase\.co/, p);
+      assert.match(csp, /connect-src 'self' https:\/\/[a-z0-9]+\.supabase\.co[; ]/, p);
       assert.match(csp, /frame-ancestors 'none'/, p);
       assert.match(csp, /object-src 'none'/, p);
       assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*;|data: https:/, p);
