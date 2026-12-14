@@ -2,6 +2,8 @@
 
 After the storm, for Florida homeowners: **is FEMA help open in my county, what weather alerts are active, what deadlines are running on my insurance claim**, plus a room-by-room **damage log** to print for the adjuster. An installable PWA on Netlify, built for ISM 6427 (FAU) by Yogith Pala with a 13-agent AI team. Companion to [Tidemark](https://github.com/Ypala2024/tidemark).
 
+**Live app: https://tidemark-recovery.netlify.app**
+
 | Page | What it does |
 |---|---|
 | `/` Home | Pick one of 67 Florida counties (remembered on the device). **FEMA help** card (`/api/fema`, OpenFEMA Disaster Declarations Summaries v2) says whether individual help is open, the disaster, and the last day to apply, with links to the FEMA disaster page and DisasterAssistance.gov. **Weather alerts now** (`/api/alerts`, api.weather.gov). |
