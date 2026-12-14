@@ -48,18 +48,37 @@ test("every page: manifest, apple-touch-icon, viewport, no inline script or styl
   }
 });
 
-test("netlify.toml: publish, functions, included_files, strict CSP with Supabase + jsDelivr, security headers", () => {
+test("netlify.toml: publish, functions, included_files, per-page strict CSP (jsDelivr only on the Agents page), security headers", () => {
   const t = read("netlify.toml");
   assert.match(t, /publish = "public"/);
   assert.match(t, /directory = "netlify\/functions"/);
   assert.match(t, /included_files = \[[^\]]*"\.claude\/agents\/\*\*"[^\]]*"knowledge\/\*\*"/);
-  const csp = t.match(/Content-Security-Policy = "([^"]+)"/)[1];
-  assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /script-src 'self' https:\/\/cdn\.jsdelivr\.net;/);
-  assert.match(csp, /connect-src 'self' https:\/\/\*\.supabase\.co/);
-  assert.match(csp, /frame-ancestors 'none'/);
-  assert.match(csp, /object-src 'none'/);
-  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*;|data: https:/);
+  // Map each [[headers]] path to its CSP strings.
+  const byPath = new Map();
+  for (const block of t.split("[[headers]]").slice(1)) {
+    const path = block.match(/for = "([^"]+)"/)?.[1];
+    const csps = [...block.matchAll(/Content-Security-Policy = "([^"]+)"/g)].map((m) => m[1]);
+    if (path) byPath.set(path, [...(byPath.get(path) || []), ...csps]);
+  }
+  assert.equal((byPath.get("/*") || []).length, 0, "no site-wide CSP: browsers would enforce it on top of the Agents page CSP");
+  const SUPA_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+  const pages = readdirSync(new URL("public/", root)).filter((f) => f.endsWith(".html"));
+  for (const f of pages) {
+    const paths = f === "index.html" ? ["/", "/index.html"] : [`/${f}`, `/${f.replace(/\.html$/, "")}`];
+    for (const p of paths) {
+      const list = byPath.get(p) || [];
+      assert.equal(list.length, 1, `${p} must have exactly one CSP`);
+      const csp = list[0];
+      assert.match(csp, /default-src 'self'/, p);
+      assert.match(csp, /connect-src 'self' https:\/\/\*\.supabase\.co/, p);
+      assert.match(csp, /frame-ancestors 'none'/, p);
+      assert.match(csp, /object-src 'none'/, p);
+      assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|\*;|data: https:/, p);
+      const scriptSrc = csp.match(/script-src ([^;]+)/)[1].trim();
+      if (f === "agents.html") assert.equal(scriptSrc, `'self' ${SUPA_JS}`, p);
+      else assert.equal(scriptSrc, "'self'", p);
+    }
+  }
   for (const h of ['X-Frame-Options = "DENY"', 'X-Content-Type-Options = "nosniff"', 'Referrer-Policy = "strict-origin-when-cross-origin"']) assert.ok(t.includes(h), h);
   assert.equal(existsSync(new URL("public/_headers", root)), false, "headers live in netlify.toml, not public/_headers");
 });

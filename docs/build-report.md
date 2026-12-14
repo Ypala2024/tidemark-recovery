@@ -69,3 +69,49 @@ A deploy-ready, installable Netlify PWA that tells a Florida homeowner whether F
 - Check the 2026 Florida Statutes for changes to §627.70131/§627.70132 (Celeste could not reach flsenate.gov).
 - Done after your approval: `public/css/app.css` is now protected from agents (decision D18, with tests for the exact, upper-case and URL-encoded paths).
 - Later: narrow `connect-src` from `https://*.supabase.co` to your exact project URL once you send it after deploy.
+
+## Parallel review round (2026-12-14)
+
+Unlike the first build (done role by role by the orchestrator), this round used real, separate subagents.
+
+### Wave R1: five reviewers, launched at the same time
+Security (Ines), QA (Otto), Florida claims (Celeste), UI (Sable) and UX (Wren) were started together, each reading the finished app from its own role. All were review-only.
+
+| Expert | Blocker | Fix soon | Note | Headline |
+|---|---|---|---|---|
+| Ines, security | 1 | 2 | 9 | Agents page loaded agent-editable `pwa.js` (could reach the admin session or register a second service worker); CDN allowed on every page |
+| Otto, QA | 0 | 1 | 4 | Footer links only 16 px tall; test-coverage gaps. 85/85 unit, 9/9 e2e at review time |
+| Celeste, claims | 0 | 6 | 5 | Future dates accepted; claim-clock FEMA row ignored closed / none / unreachable and didn't name the disaster; "no individual help" copy too final |
+| Sable, UI | 1 | 5 | 5 | Print lost statute and disclaimer (white text on paper); offline banner under the notch; no blur fallback |
+| Wren, UX | 1 | 18 | 11 | Password-reset messages went to a hidden box; no edit/undo in damage log; Approve usable before diffs loaded |
+
+### Wave R2: fixes, in parallel with file ownership
+Each fixer could edit only its own files, so they ran at the same time without collisions.
+
+- **Sable** (`app.css`): print colours, offline banner position and backing, blur fallback, `.pop`, 44 px footer links, `100dvh`, toast style; follow-up for the new agent list.
+- **Celeste** (`deadlines.js` + tests): rejects future dates and proof/estimate dates before the loss, with a `field` for the error; FEMA row wording for open (with disaster name and number), closed, no individual help, none and couldn't-reach; passed-deadline guidance line. 16 → 29 deadline tests.
+- **Wren** (public pages and scripts): damage-log edit, undo toast, save-failure message, one-tap quick rooms, print guard; claim-clock error handling, date limits, screen-reader fixes, "Add to my calendar"; FEMA copy (F2–F4, N3), Resources statute label; "Agents" moved out of the top bar to "Owner sign-in" in the footer.
+- **Ravi, agent-console engineer** (allow-list, agent functions, Agents page): D19 (protect `pwa.js`, deny top-level scripts in `public/`, deny `public/agents*`), `pwa.js` removed from the Agents page, wider risky-code flags, 2.2 MB commit cap, knowledge-tag escaping, 8 s Supabase timeout; the Agents-page UX fixes (reset status, auth errors, list markup, Approve gating, chat failure, loading state).
+- **Bea, Netlify engineer** (`netlify.toml`, README): per-page CSP, with `script-src 'self'` everywhere and only the Agents page allowed the exact pinned supabase-js file.
+
+### Hand-offs (all through the main session)
+- Sable → Wren: class names for toast, notices and owner link.
+- Celeste → Wren: error `field` shape and FEMA states for `claim.js`.
+- Ravi → Sable: new agent-list markup to style.
+- Bea → test owner: release-gate CSP test and the test server needed updating.
+
+### Integration done by the main session (not by an expert)
+- Fixed a load-order crash in `log.js`: `itemValue` was used before it was defined.
+- Rewrote the release-gate CSP test to check one CSP per page, and made the test server send the same per-page CSP.
+- Added footer links to the tap-target e2e check, and the `owner-link` class on the Agents page footer.
+
+### Result
+`npm test` 109/109 pass; `npm run test:e2e` 9/9 pass (three runs); leaked-key scan clean.
+
+### Still open
+- **Statute year (Celeste F6):** someone who can open flsenate.gov must check the 2026 text before "2025 Florida Statutes" changes.
+- **Supabase connect-src:** narrow it to the exact project URL after deploy (owner deferred).
+- **Sign-up password field:** separate it so it can use `autocomplete="new-password"`. Needs a design decision.
+- **CSP after deploy:** check with `curl -sI` on `/`, `/claim`, `/agents` and `/agents.html` that each page sends one CSP.
+- **Notes not done:** Ines N2 (stale-diff conflict check), N3 (single atomic commit), N8 (scan `.md`), N9 (verify the SRI hash).
+- **Process slip:** a work-in-progress commit (`97f1b59`) went to `main` by mistake during this round. It is replaced by the tested merge.
