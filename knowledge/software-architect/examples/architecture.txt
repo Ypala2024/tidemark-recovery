@@ -1,0 +1,8 @@
+Browser (PWA) --static--> Netlify CDN (public/)
+   |-- /api/fema    -> fema.mjs    -> OpenFEMA
+   |-- /api/alerts  -> alerts.mjs  -> NWS
+   |-- /api/config  -> config.mjs  (public Supabase values)
+   `-- Agents page (super_admin)
+        |-- /api/agents       -> agents.mjs (bundled .claude/agents)
+        |-- /api/agent-chat   -> Claude Messages API
+        `-- /api/agent-commit -> GitHub Contents API -> Netlify redeploy
