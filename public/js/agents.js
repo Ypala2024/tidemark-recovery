@@ -3,7 +3,7 @@
 import { getClient, signIn, signUp, forgotPassword, updatePassword, continueWithGoogle, signOut, currentSession, onAuthChange, authedFetch } from "./auth.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { agents: [], agent: null, messages: [], change: null, current: {} };
+const state = { agents: [], agent: null, messages: [], change: null, current: {}, chatSeq: 0, loadSeq: 0 };
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -17,104 +17,174 @@ function h(tag, attrs = {}, ...children) {
   return el;
 }
 const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
-const status = (msg) => { $("auth-status").textContent = msg; };
+
+/** One notice element: kind "error" (role=alert), "ok" or "" (role=status). Empty text hides it. */
+function notice(el, text, kind = "") {
+  el.setAttribute("role", kind === "error" ? "alert" : "status");
+  el.className = kind ? `notice ${kind}` : "notice";
+  el.textContent = text || "";
+  el.hidden = !text;
+}
+const status = (msg, kind = "") => notice($("auth-status"), msg, kind);
+
+// The Agents page doesn't load pwa.js (D19), so it keeps its own offline banner in sync.
+const syncOnline = () => { $("offline-banner").hidden = navigator.onLine; };
+addEventListener("online", syncOnline);
+addEventListener("offline", syncOnline);
+syncOnline();
 
 // ---------- auth UI ----------
 async function init() {
   try {
     await getClient();
   } catch (e) {
-    status(`${e.message} You can still see the sign-in form, but signing in won't work until login is set up.`);
+    status(`${e.message} You can still see the sign-in form, but signing in won't work until login is set up.`, "error");
     return;
   }
   await onAuthChange((event, session) => {
-    if (event === "PASSWORD_RECOVERY") { $("reset-card").hidden = false; $("new-password").focus(); }
+    if (event === "PASSWORD_RECOVERY") showReset();
     refresh(session);
   });
   refresh(await currentSession());
 }
 
+const AUTH_BUTTONS = ["signin-btn", "signup-btn", "google-btn", "forgot-btn"];
+function busy(on) { for (const id of AUTH_BUTTONS) $(id).disabled = on; }
+
+function invalid(input, msg) {
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", "auth-status");
+  status(msg, "error");
+  input.focus();
+  return null;
+}
+for (const id of ["email", "password"]) {
+  $(id).addEventListener("input", (e) => { e.target.removeAttribute("aria-invalid"); e.target.removeAttribute("aria-describedby"); });
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function emailPw() {
   const email = $("email").value.trim();
   const password = $("password").value;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status("Enter your email address."); $("email").focus(); return null; }
+  if (!EMAIL.test(email)) return invalid($("email"), "Enter your email address.");
+  if (password.length < 8) return invalid($("password"), "Your password is at least 8 characters.");
   return { email, password };
 }
 
-$("signin-form").addEventListener("submit", async (e) => {
+async function authAction(working, fn, done) {
+  busy(true);
+  status(working);
+  try {
+    await fn();
+    if (done) status(done, "ok");
+  } catch (err) {
+    status(err?.message || "Something went wrong. Try again.", "error");
+  } finally {
+    busy(false);
+  }
+}
+
+$("signin-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = emailPw();
-  if (!v) return;
-  if (v.password.length < 8) { status("Enter your password (at least 8 characters)."); return; }
-  status("Signing in…");
-  try { await signIn(v.email, v.password); status("Signed in."); } catch (err) { status(err.message); }
+  if (v) authAction("Signing in…", () => signIn(v.email, v.password), "Signed in.");
 });
-$("signup-btn").addEventListener("click", async () => {
+$("signup-btn").addEventListener("click", () => {
   const v = emailPw();
-  if (!v) return;
-  if (v.password.length < 8) { status("Choose a password with at least 8 characters."); $("password").focus(); return; }
-  status("Creating your account…");
-  try { await signUp(v.email, v.password); status("Check your email to confirm your account, then log in."); } catch (err) { status(err.message); }
+  if (v) authAction("Creating your account…", () => signUp(v.email, v.password), "Check your email to confirm your account, then log in.");
 });
-$("forgot-btn").addEventListener("click", async () => {
+$("forgot-btn").addEventListener("click", () => {
   const email = $("email").value.trim();
-  if (!email) { status("Type your email above, then tap Forgot password again."); $("email").focus(); return; }
-  try { await forgotPassword(email); status("If that email has an account, a reset link is on its way."); } catch (err) { status(err.message); }
+  if (!EMAIL.test(email)) return invalid($("email"), "Enter your email above first, then tap Forgot password.");
+  authAction("Sending a reset link…", () => forgotPassword(email), "If that email has an account, a reset link is on its way.");
 });
-$("google-btn").addEventListener("click", async () => {
-  status("Opening Google…");
-  try { await continueWithGoogle(); } catch (err) { status(err.message); }
-});
+$("google-btn").addEventListener("click", () => authAction("Opening Google…", () => continueWithGoogle()));
+
+// ---------- password reset (its own notice: #auth-card is hidden while signed in) ----------
+function showReset() {
+  $("reset-card").hidden = false;
+  $("reset-form").hidden = false;
+  notice($("reset-status"), "");
+  $("new-password").focus();
+}
+$("new-password").addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
 $("reset-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const pw = $("new-password").value;
-  if (pw.length < 8) { status("Use at least 8 characters."); return; }
-  try { await updatePassword(pw); $("reset-card").hidden = true; status("Password changed."); } catch (err) { status(err.message); }
+  const input = $("new-password");
+  const out = $("reset-status");
+  if (input.value.length < 8) {
+    input.setAttribute("aria-invalid", "true");
+    notice(out, "Your new password needs at least 8 characters.", "error");
+    input.focus();
+    return;
+  }
+  $("reset-btn").disabled = true;
+  notice(out, "Saving your new password…");
+  try {
+    await updatePassword(input.value);
+    input.value = "";
+    $("reset-form").hidden = true;
+    notice(out, "Password changed. You're signed in.", "ok");
+    $("session-h").focus();
+  } catch (err) {
+    notice(out, err?.message || "Couldn't save the new password. Try again.", "error");
+  } finally {
+    $("reset-btn").disabled = false;
+  }
 });
+
 $("signout-btn").addEventListener("click", async () => {
   await signOut().catch(() => {});
+  $("reset-card").hidden = true;
   resetConsole();
   refresh(null);
 });
 
 async function refresh(session) {
+  const seq = ++state.loadSeq;
   $("auth-card").hidden = !!session;
   $("session-card").hidden = !session;
-  if (!session) { $("console").hidden = true; return; }
-  $("who").textContent = session.user?.email || "your account";
   const note = $("role-note");
-  note.hidden = true;
+  if (!session) { $("console").hidden = true; notice(note, ""); return; }
+  $("who").textContent = session.user?.email || "your account";
+  if ($("console").hidden) notice(note, "Loading the team…");
   try {
     const res = await authedFetch("/api/agents");
     const data = await res.json().catch(() => ({}));
+    if (seq !== state.loadSeq) return; // a newer sign-in state took over
     if (!res.ok) {
-      note.textContent = res.status === 403 ? "This account isn't the owner's, so the Agents page stays locked."
+      notice(note, res.status === 403 ? "This account isn't the owner's, so the Agents page stays locked."
         : res.status === 503 ? (data.error || "The Agents page is switched off right now.")
-        : data.error || "Couldn't load the agents.";
-      note.hidden = false;
+        : data.error || "Couldn't load the agents.", "error");
       $("console").hidden = true;
       return;
     }
-    state.agents = data.agents || [];
+    notice(note, "");
+    state.agents = Array.isArray(data.agents) ? data.agents : [];
     $("model-note").textContent = data.modelOverride ? `All agents run on ${data.modelOverride} right now (AGENT_MODEL).` : "Each agent runs on its own model. Replies are capped in length by the server.";
     renderAgents();
     $("console").hidden = false;
   } catch (err) {
-    note.textContent = err.message || "Couldn't load the agents.";
-    note.hidden = false;
+    if (seq !== state.loadSeq) return;
+    notice(note, err?.message || "Couldn't load the agents.", "error");
   }
 }
 
 // ---------- agents ----------
 function renderAgents() {
   const list = clear($("agent-list"));
+  if (!state.agents.length) { list.append(h("li", { class: "small" }, "No agents found.")); return; }
   for (const a of state.agents) {
-    list.append(h("button", { class: "agent-card glass", type: "button", role: "listitem", "aria-pressed": state.agent?.name === a.name ? "true" : "false", onclick: () => pick(a) },
+    const selected = state.agent?.name === a.name;
+    const files = Array.isArray(a.knowledge) ? a.knowledge : [];
+    list.append(h("li", { class: "agent-card glass" },
       h("div", { class: "who" }, `${a.displayName} · ${a.role}`),
-      h("div", { class: "meta" }, `${a.name} · model ${a.model}${a.effectiveModel !== a.model ? ` (runs as ${a.effectiveModel})` : ""} · ${a.knowledge.length} knowledge file${a.knowledge.length === 1 ? "" : "s"}`),
+      h("div", { class: "meta" }, `${a.name} · model ${a.model}${a.effectiveModel !== a.model ? ` (runs as ${a.effectiveModel})` : ""} · ${files.length} knowledge file${files.length === 1 ? "" : "s"}`),
       h("p", { class: "small" }, a.personality),
-      h("details", { onclick: (e) => e.stopPropagation() }, h("summary", { class: "small" }, "Knowledge folder"),
-        h("ul", { class: "plain" }, a.knowledge.map((k) => h("li", { class: "small" }, k))))));
+      h("div", { class: "row" },
+        h("button", { type: "button", class: selected ? "btn primary" : "btn", "aria-pressed": selected ? "true" : "false", onclick: () => pick(a) }, `Chat with ${a.displayName}`)),
+      h("details", {}, h("summary", { class: "small" }, "Knowledge folder"),
+        h("ul", { class: "plain" }, files.map((k) => h("li", { class: "small" }, k))))));
   }
 }
 
@@ -128,8 +198,12 @@ function pick(a) {
 }
 
 function resetChat() {
+  state.chatSeq++; // a reply still in flight for the old chat is dropped
   state.messages = [];
   clear($("chat-log"));
+  notice($("chat-error"), "");
+  $("chat-status").textContent = "";
+  $("send-btn").disabled = false;
   hideChange();
 }
 function resetConsole() {
@@ -142,87 +216,76 @@ $("new-chat").addEventListener("click", resetChat);
 // ---------- chat ----------
 $("chat-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const text = $("chat-input").value.trim();
+  const input = $("chat-input");
+  const text = input.value.trim();
   if (!text || !state.agent) return;
+  const agent = state.agent;
+  const seq = state.chatSeq;
+  const errBox = $("chat-error");
+  notice(errBox, "");
   state.messages.push({ role: "user", content: text });
-  $("chat-log").append(h("div", { class: "msg user" }, text));
-  $("chat-input").value = "";
+  const bubble = h("div", { class: "msg user" }, text);
+  $("chat-log").append(bubble);
+  input.value = "";
   $("send-btn").disabled = true;
-  $("chat-status").textContent = `${state.agent.displayName} is thinking…`;
+  $("chat-status").textContent = `${agent.displayName} is thinking…`;
+
+  const fail = (detail) => {
+    if (seq !== state.chatSeq) return;
+    state.messages.pop();
+    bubble.remove();
+    input.value = input.value.trim() ? `${text}\n\n${input.value}` : text;
+    $("chat-status").textContent = "";
+    notice(errBox, `Couldn't reach ${agent.displayName}. Your message is still in the box.${detail ? ` ${detail}` : ""}`, "error");
+    input.focus();
+  };
   try {
     const res = await authedFetch("/api/agent-chat", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ agent: state.agent.name, messages: state.messages }),
+      body: JSON.stringify({ agent: agent.name, messages: state.messages }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      state.messages.pop();
-      $("chat-status").textContent = data.error || "Something went wrong.";
-      return;
-    }
+    if (seq !== state.chatSeq) return;
+    if (!res.ok) return fail(typeof data.error === "string" ? data.error : "");
     state.messages.push({ role: "assistant", content: data.reply || "(no reply)" });
     const shown = (data.reply || "").split(/\n```change[ \t]*\r?\n/)[0].trim();
     $("chat-log").append(h("div", { class: "msg assistant" }, shown || "(proposed a change: see below)"));
     $("chat-log").scrollTop = $("chat-log").scrollHeight;
-    $("chat-status").textContent = `Answered by ${state.agent.displayName} on ${data.model}.`;
+    $("chat-status").textContent = `Answered by ${agent.displayName} on ${data.model}.`;
     if (data.change) showChange(data.change, data.current || {});
     else if (data.changeError) { hideChange(); $("chat-status").textContent = data.changeError; }
   } catch (err) {
-    state.messages.pop();
-    $("chat-status").textContent = err.message || "Couldn't reach the server.";
+    fail(err?.message || "");
   } finally {
-    $("send-btn").disabled = false;
+    if (seq === state.chatSeq) $("send-btn").disabled = false;
   }
 });
 
-// ---------- proposed change + diff ----------
-function hideChange() {
-  state.change = null;
-  $("change-card").hidden = true;
-  clear($("change-files"));
-  clear($("commit-result"));
-}
+// ---------- review rules: start (pure code; tests/unit/agents-review.test.mjs loads this block) ----------
+/** Code worth a careful look before approving (F2). Counted per file: a rule is "new" if the change adds a match. */
+export const RISKY = [
+  [/<script/gi, "<script"],
+  [/\bfetch\s*\(/g, "fetch("],
+  [/\beval\b/g, "eval"],
+  [/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/g, "innerHTML / outerHTML / insertAdjacentHTML"],
+  [/\bdocument\.write/g, "document.write"],
+  [/\bnew\s+Function\b/g, "new Function"],
+  [/\bimport\s*\(/g, "import("],
+  [/\bdocument\.cookie\b/g, "document.cookie"],
+  [/\bnavigator\.sendBeacon\b/g, "navigator.sendBeacon"],
+  [/\bXMLHttpRequest\b/g, "XMLHttpRequest"],
+  [/\bWebSocket\b/g, "WebSocket"],
+  [/\bserviceWorker\s*\.\s*register\b/g, "serviceWorker.register"],
+  [/\blocation(?:\.href)?\s*=(?!=)/g, "location = / location.href ="],
+  [/\blocation\s*\.\s*(?:assign|replace)\s*\(/g, "location.assign / location.replace"],
+];
+/** Normal in this app (damage log, claim clock), so informational only. */
+export const INFO = [[/\b(?:localStorage|sessionStorage)\b/g, "localStorage"]];
+const SCRIPT_FILE = /\.(?:m?js|cjs)$/i;
+const SCRIPT_LINE = /<script|\bsrc\s*=/i;
 
-const RISKY = [/<script/i, /fetch\(/, /\beval\b/, /innerHTML/, /new Function/, /import\(/, /document\.cookie/, /localStorage/];
-
-async function showChange(change, current) {
-  state.change = change;
-  $("change-summary").textContent = `${state.agent.displayName} proposes: ${change.summary}`;
-  const wrap = clear($("change-files"));
-  clear($("commit-result"));
-  const check = change.check || { ok: false, files: [] };
-  for (let i = 0; i < change.files.length; i++) {
-    const f = change.files[i];
-    const c = check.files[i] || { ok: false, reason: "not checked" };
-    const box = h("div", { class: "stack" });
-    box.append(h("h3", {}, String(f.path)));
-    if (!c.ok) box.append(h("p", { class: "denied" }, `Blocked: ${c.reason}`));
-    const flags = [];
-    if (String(f.path).startsWith("knowledge/")) flags.push("Changes a knowledge file. It will be fed into this agent's future prompts.");
-    const hits = RISKY.filter((r) => r.test(String(f.content || ""))).map((r) => r.source.replace(/\\/g, ""));
-    if (hits.length) flags.push(`Contains code worth a careful look: ${hits.join(", ")}`);
-    for (const fl of flags) box.append(h("p", { class: "flag" }, `Check: ${fl}`));
-    const pre = h("div", { class: "diff", role: "region", "aria-label": `Diff for ${f.path}`, tabindex: "0" }, "Loading the current version…");
-    box.append(pre);
-    wrap.append(box);
-    loadCurrent(String(f.path), current).then((old) => renderDiff(pre, old, String(f.content ?? "")));
-  }
-  $("approve-btn").disabled = !check.ok;
-  $("approve-btn").textContent = check.ok ? "Approve and commit to main" : "Can't approve: blocked paths";
-  $("change-card").hidden = false;
-}
-
-async function loadCurrent(path, current) {
-  if (Object.prototype.hasOwnProperty.call(current, path)) return current[path];
-  if (!/^public\/[A-Za-z0-9._/-]+$/.test(path)) return null;
-  try {
-    const res = await fetch(`/${path.slice("public/".length)}?__fresh=${Date.now()}`, { cache: "no-store" });
-    return res.ok ? await res.text() : null;
-  } catch {
-    return null;
-  }
-}
+const count = (re, text) => (text.match(re) || []).length;
 
 /** Line diff (LCS). Falls back to "all removed / all added" for very large files. */
 export function diffLines(a, b) {
@@ -243,10 +306,106 @@ export function diffLines(a, b) {
   return out;
 }
 
-function renderDiff(pre, oldText, newText) {
+/**
+ * Flags for one proposed file. oldText is null for a new (or unpublished) file.
+ * @returns {{level:"risk"|"info", text:string}[]}
+ */
+export function reviewFlags(path, oldText, newText, lines = diffLines(oldText ?? "", newText)) {
+  const flags = [];
+  const p = String(path);
+  const before = oldText ?? "";
+  if (p.startsWith("knowledge/")) flags.push({ level: "risk", text: "Changes a knowledge file. It will be fed into this agent's future prompts." });
+  if (oldText === null && SCRIPT_FILE.test(p)) flags.push({ level: "risk", text: "New script file. Read every line before approving." });
+  const added = lines.filter((l) => l[0] === "+").map((l) => l[1]);
+  const newHits = [], oldHits = [];
+  for (const [re, label] of RISKY) {
+    const grew = count(re, newText) > count(re, before) || added.some((t) => count(re, t) > 0);
+    if (grew) newHits.push(label);
+    else if (count(re, newText) > 0) oldHits.push(label);
+  }
+  if (newHits.length) flags.push({ level: "risk", text: `Adds code worth a careful look: ${newHits.join(", ")}` });
+  const tagged = [];
+  lines.forEach((l, k) => { if (l[0] === "+" && SCRIPT_LINE.test(l[1])) tagged.push(k); });
+  if (tagged.length) {
+    const shown = tagged.slice(0, 5).map((k) => lines[k][1].trim().slice(0, 120));
+    flags.push({ level: "risk", text: `${tagged.length} changed line${tagged.length === 1 ? "" : "s"} load a script or set src=: ${shown.join(" | ")}${tagged.length > 5 ? " | …" : ""}` });
+  }
+  if (oldHits.length) flags.push({ level: "info", text: `Already in the file, unchanged: ${oldHits.join(", ")}` });
+  for (const [re, label] of INFO) {
+    if (count(re, newText) > 0) flags.push({ level: "info", text: `Uses ${label}. Normal for the damage log and claim clock, but the login session is stored there too: make sure it isn't read or sent anywhere.` });
+  }
+  return flags;
+}
+// ---------- review rules: end ----------
+
+// ---------- proposed change + diff ----------
+function hideChange() {
+  state.change = null;
+  $("change-card").hidden = true;
+  clear($("change-files"));
+  clear($("commit-result"));
+  $("approve-btn").disabled = true;
+  $("approve-btn").textContent = "Loading the changes…";
+}
+
+async function showChange(change, current) {
+  state.change = change;
+  const approve = $("approve-btn");
+  approve.disabled = true;
+  approve.textContent = "Loading the changes…";
+  $("change-summary").textContent = `${state.agent.displayName} proposes: ${change.summary}`;
+  const wrap = clear($("change-files"));
+  clear($("commit-result"));
+  const check = change.check || { ok: false, files: [] };
+  const files = Array.isArray(change.files) ? change.files : [];
+  const jobs = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const path = String(f?.path);
+    const content = String(f?.content ?? "");
+    const c = check.files?.[i] || { ok: false, reason: "not checked" };
+    const box = h("div", { class: "stack" });
+    box.append(h("h3", {}, path));
+    if (!c.ok) box.append(h("p", { class: "denied" }, `Blocked: ${c.reason}`));
+    const flagBox = h("div", {});
+    const pre = h("div", { class: "diff", role: "region", "aria-label": `Diff for ${path}`, tabindex: "0" }, "Loading the current version…");
+    box.append(flagBox, pre);
+    wrap.append(box);
+    jobs.push(loadCurrent(path, current).then((old) => {
+      if (state.change !== change) return;
+      const lines = diffLines(old ?? "", content);
+      renderDiff(pre, old, lines);
+      for (const fl of reviewFlags(path, old, content, lines)) {
+        flagBox.append(h("p", { class: fl.level === "risk" ? "flag" : "small" }, fl.level === "risk" ? `Check: ${fl.text}` : `Note: ${fl.text}`));
+      }
+    }));
+  }
+  $("change-card").hidden = false;
+  const head = $("change-h");
+  head.focus({ preventScroll: true });
+  head.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
+  await Promise.all(jobs);
+  if (state.change !== change) return;
+  const ok = check.ok === true && files.length > 0;
+  approve.disabled = !ok;
+  approve.textContent = ok ? "Approve and commit to main" : "Can't approve: blocked paths";
+}
+
+async function loadCurrent(path, current) {
+  if (Object.prototype.hasOwnProperty.call(current, path)) return current[path];
+  if (!/^public\/[A-Za-z0-9._/-]+$/.test(path)) return null;
+  try {
+    const res = await fetch(`/${path.slice("public/".length)}?__fresh=${Date.now()}`, { cache: "no-store" });
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderDiff(pre, oldText, lines) {
   clear(pre);
   if (oldText === null) pre.append(h("span", { class: "ctx" }, "(New file, or the current version isn't published on the site.)"));
-  const lines = diffLines(oldText ?? "", newText);
   let shown = 0;
   for (let k = 0; k < lines.length; k++) {
     const [op, text] = lines[k];
@@ -263,11 +422,13 @@ $("discard-btn").addEventListener("click", hideChange);
 
 $("approve-btn").addEventListener("click", async () => {
   const c = state.change;
-  if (!c || !state.agent) return;
+  const approve = $("approve-btn");
+  if (!c || !state.agent || approve.disabled) return;
   if (!confirm(`Commit ${c.files.length} file(s) from ${state.agent.displayName} to main? Netlify will redeploy the live site.`)) return;
   const out = clear($("commit-result"));
-  $("approve-btn").disabled = true;
-  out.append(h("p", { class: "small" }, "Committing…"));
+  approve.disabled = true;
+  approve.textContent = "Committing…";
+  let committed = false;
   try {
     const res = await authedFetch("/api/agent-commit", {
       method: "POST",
@@ -275,19 +436,27 @@ $("approve-btn").addEventListener("click", async () => {
       body: JSON.stringify({ agent: state.agent.name, summary: c.summary, files: c.files.map((f) => ({ path: f.path, content: f.content })) }),
     });
     const data = await res.json().catch(() => ({}));
+    committed = res.ok;
     clear(out);
-    out.append(h("p", { class: res.ok ? "notice ok" : "notice error" }, res.ok ? `Committed. ${data.note || ""}` : `${data.error || "Commit failed."} ${(data.details || []).join("; ")}`));
+    out.append(h("p", { class: res.ok ? "notice ok" : "notice error", role: res.ok ? "status" : "alert" },
+      res.ok ? "Committed. Netlify is redeploying. This takes about a minute." : `${data.error || "Commit failed."} ${(Array.isArray(data.details) ? data.details : []).join("; ")}`));
     const list = h("ul", { class: "plain" });
-    for (const cm of data.commits || []) {
+    for (const cm of Array.isArray(data.commits) ? data.commits : []) {
       const url = typeof cm.url === "string" && cm.url.startsWith("https://github.com/") ? cm.url : null;
-      list.append(h("li", { class: "small" }, url ? h("a", { href: url, rel: "noopener", target: "_blank" }, `${cm.path} (${String(cm.sha || "").slice(0, 7)})`) : cm.path));
+      list.append(h("li", { class: "small" }, url ? h("a", { href: url, rel: "noopener", target: "_blank" }, `${cm.path} (${String(cm.sha || "").slice(0, 7)})`) : String(cm.path)));
     }
     out.append(list);
-    if (res.ok) state.change = null;
   } catch (err) {
-    clear(out).append(h("p", { class: "notice error" }, err.message || "Commit failed."));
+    clear(out).append(h("p", { class: "notice error", role: "alert" }, err?.message || "Commit failed."));
   } finally {
-    $("approve-btn").disabled = !state.change;
+    if (committed) {
+      state.change = null;
+      approve.disabled = true;
+      approve.textContent = "Committed";
+    } else if (state.change === c) {
+      approve.disabled = false;
+      approve.textContent = "Approve and commit to main";
+    }
   }
 });
 

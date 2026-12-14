@@ -38,15 +38,15 @@ test("validate: caps (5 files, 200 KB, summary 120 chars, one line, duplicates, 
   const f = (i) => ({ path: `public/f${i}.html`, content: "x" });
   assert.match(validateChange({ summary: "s", files: [0, 1, 2, 3, 4, 5].map(f) }, "a").errors[0], /at most 5/);
   assert.match(validateChange({ summary: "s", files: [] }, "a").errors[0], /non-empty/);
-  assert.match(validateChange({ summary: "s", files: [{ path: "public/big.js", content: "a".repeat(MAX_FILE_BYTES + 1) }] }, "a").errors[0], /200 KB/);
-  assert.ok(validateChange({ summary: "s", files: [{ path: "public/ok.js", content: "a".repeat(MAX_FILE_BYTES) }] }, "a").ok);
-  assert.match(validateChange({ summary: "é".repeat(1), files: [{ path: "public/u.js", content: "é".repeat(MAX_FILE_BYTES / 2 + 1) }] }, "a").errors[0], /200 KB/); // bytes, not chars
+  assert.match(validateChange({ summary: "s", files: [{ path: "public/js/big.js", content: "a".repeat(MAX_FILE_BYTES + 1) }] }, "a").errors[0], /200 KB/);
+  assert.ok(validateChange({ summary: "s", files: [{ path: "public/js/ok.js", content: "a".repeat(MAX_FILE_BYTES) }] }, "a").ok);
+  assert.match(validateChange({ summary: "é".repeat(1), files: [{ path: "public/js/u.js", content: "é".repeat(MAX_FILE_BYTES / 2 + 1) }] }, "a").errors[0], /200 KB/); // bytes, not chars
   assert.match(validateChange({ summary: "x".repeat(121), files: [f(1)] }, "a").errors[0], /120/);
   assert.match(validateChange({ summary: "line1\nline2", files: [f(1)] }, "a").errors[0], /one line/);
   assert.match(validateChange({ summary: "", files: [f(1)] }, "a").errors[0], /summary/);
   assert.match(validateChange({ summary: "s", files: [f(1), { path: "public/F1.html", content: "x" }] }, "a").errors[0], /duplicate/);
-  assert.match(validateChange({ summary: "s", files: [{ path: "public/a.js", content: 5 }] }, "a").errors[0], /string/);
-  assert.match(validateChange({ summary: "s", files: [{ path: "public/a.js", content: "\ud800" }] }, "a").errors[0], /UTF-8/);
+  assert.match(validateChange({ summary: "s", files: [{ path: "public/js/a.js", content: 5 }] }, "a").errors[0], /string/);
+  assert.match(validateChange({ summary: "s", files: [{ path: "public/js/a.js", content: "\ud800" }] }, "a").errors[0], /UTF-8/);
   assert.equal(validateChange(null, "a").ok, false);
   assert.equal(validateChange([], "a").ok, false);
 });

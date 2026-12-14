@@ -83,3 +83,29 @@ test("denials carry a reason", () => {
   assert.equal(r.ok, false);
   assert.match(r.reason, /protected/);
 });
+
+test("denied: public/js/pwa.js (D19) exact, upper-case and URL-encoded variants", () => {
+  for (const p of ["public/js/pwa.js", "public/JS/PWA.JS", "public/js/Pwa.Js", "public/js/pwa%2ejs", "public/js%2Fpwa.js", "public/%6as/pwa.js",
+    "public/js/./pwa.js", "public/css/../js/pwa.js", "public//js/pwa.js", "public/js/pwa.js%00"]) {
+    assert.equal(isAllowedPath(p, A), false, p);
+  }
+  assert.match(checkPath("public/js/pwa.js", A).reason, /protected/);
+});
+
+test("denied: any new script directly inside public/ (D19)", () => {
+  for (const p of ["public/sw2.js", "public/Evil.MJS", "public/worker.mjs", "public/x.cjs", "public/SW.JS", "public/service-worker.js"]) {
+    assert.equal(isAllowedPath(p, A), false, p);
+  }
+  assert.match(checkPath("public/sw2.js", A).reason, /D19/);
+  for (const p of ["public/js/home.js", "public/js/new-helper.js", "public/js/x.mjs", "public/json.html", "public/data.json", "public/manifest.webmanifest"]) {
+    assert.ok(isAllowedPath(p, A), p);
+  }
+});
+
+test("denied: anything that could pass for the Agents page (N7)", () => {
+  for (const p of ["public/agents.html", "public/agents2.html", "public/Agents-v2.html", "public/agents/index.html", "public/AGENTS.htm", "public/agents.css"]) {
+    assert.equal(isAllowedPath(p, A), false, p);
+  }
+  assert.ok(isAllowedPath("public/how.html", A));
+  assert.ok(isAllowedPath("public/team-agents.html", A), "only the public/agents prefix is reserved");
+});

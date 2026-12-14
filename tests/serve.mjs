@@ -12,7 +12,11 @@ import { nwsFixture } from "./fixtures/nws.mjs";
 const ROOT = fileURLToPath(new URL("../public/", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json", ".svg": "image/svg+xml" };
-const CSP = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+// Mirrors netlify.toml: every page gets script-src 'self'; only the Agents page may load the pinned supabase-js file.
+const CSP_BASE = "default-src 'self'; script-src SCRIPTS; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+const CSP = CSP_BASE.replace("SCRIPTS", "'self'");
+const CSP_AGENTS = CSP_BASE.replace("SCRIPTS", "'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js");
+const cspFor = (pathname) => (/^\/agents(\.html)?$/.test(pathname) ? CSP_AGENTS : CSP);
 
 export function startServer({ port = 0, today = "2026-12-14", femaDown = new Set(["099"]), config = null } = {}) {
   const hits = [];
@@ -44,7 +48,7 @@ export function startServer({ port = 0, today = "2026-12-14", femaDown = new Set
       const s = await stat(file);
       if (!s.isFile()) throw new Error("not file");
       const body = await readFile(file);
-      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "content-security-policy": CSP, "cache-control": "no-cache" });
+      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "content-security-policy": cspFor(url.pathname), "cache-control": "no-cache" });
       res.end(body);
     } catch {
       res.writeHead(404, { "content-type": "text/plain" });

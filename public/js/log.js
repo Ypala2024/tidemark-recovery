@@ -56,7 +56,7 @@ function popError(el, msg) {
   clear(el).append(h("span", { class: "denied" }, msg));
 }
 
-const itemValue = (cents) => (cents > 0 ? formatMoney(cents) : "Not estimated");
+function itemValue(cents) { return cents > 0 ? formatMoney(cents) : "Not estimated"; }
 
 function render() {
   const t = totals(log);

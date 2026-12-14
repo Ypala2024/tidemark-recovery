@@ -186,7 +186,7 @@ test("every page: no horizontal scroll at 390 px and touch targets >= 44 px", as
   for (const p of ["/", "/claim.html", "/log.html", "/how.html", "/resources.html", "/agents.html", "/offline.html"]) {
     await page.goto(srv.url + p);
     await noHorizontalScroll(page, p);
-    const small = await page.evaluate(() => [...document.querySelectorAll(".btn, .tabbar a, select, input:not([type=checkbox]), .top-link, .linkbtn")]
+    const small = await page.evaluate(() => [...document.querySelectorAll(".btn, .tabbar a, select, input:not([type=checkbox]), .top-link, .linkbtn, footer.site a")]
       .filter((el) => el.offsetParent !== null)
       .map((el) => ({ el: el.outerHTML.slice(0, 60), h: el.getBoundingClientRect().height }))
       .filter((x) => x.h < 44));
