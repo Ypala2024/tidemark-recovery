@@ -12,8 +12,10 @@ let fema = null; // null = no county saved; otherwise the FEMA summary for that 
 let last = null;
 
 const today = localToday();
-// Dates in this form are things that already happened, so none can be in the future.
-for (const f of FIELDS) $(f).max = today;
+// Dates in this form are things that already happened: from 2010 (oldest storm this app
+// can help with) up to today, never in the future.
+const MIN_DATE = "2010-01-01";
+for (const f of FIELDS) { $(f).min = MIN_DATE; $(f).max = today; }
 const saved = loadClaimDates();
 for (const f of FIELDS) if (saved[f]) $(f).value = saved[f];
 init();
@@ -28,7 +30,10 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   render(true);
 });
-for (const f of FIELDS) $(f).addEventListener("change", () => { if ($("dateOfLoss").value) render(false); });
+// Chrome fires "change" while a year is half-typed (e.g. 0002). Only re-check once every
+// filled date has a real 4-digit year, so typing is never interrupted.
+const yearsComplete = () => FIELDS.every((f) => !$(f).value || Number($(f).value.slice(0, 4)) >= 2010);
+for (const f of FIELDS) $(f).addEventListener("change", () => { if ($("dateOfLoss").value && yearsComplete()) render(false); });
 
 $("clear-dates").addEventListener("click", () => {
   const before = values();
@@ -69,17 +74,19 @@ function values() {
 
 function render(fromSubmit) {
   const v = values();
+  const focus = fromSubmit;
   hideError();
   if (!v.dateOfLoss) {
-    showError("Add the landfall date (date of loss) to start your claim clock.", "dateOfLoss");
+    showError("Add the landfall date (date of loss) to start your claim clock.", "dateOfLoss", focus);
     return;
   }
   for (const f of FIELDS) {
-    if (v[f] && !parseDate(v[f])) { showError("One of the dates isn't a real date. Check it and try again.", f); return; }
+    if (v[f] && !parseDate(v[f])) { showError("One of the dates isn't a real date. Check it and try again.", f, focus); return; }
+    if (v[f] && v[f] < MIN_DATE) { showError("Use a date from 2010 to today.", f, focus); return; }
   }
   const r = computeDeadlines({ ...v, today, fema });
   if (!r.ok) {
-    showError(r.error, FIELDS.includes(r.field) ? r.field : v.dateReported ? "dateReported" : "dateOfLoss");
+    showError(r.error, FIELDS.includes(r.field) ? r.field : v.dateReported ? "dateReported" : "dateOfLoss", focus);
     return;
   }
   saveClaimDates(v);
@@ -100,7 +107,7 @@ function hideError() {
   }
 }
 
-function showError(msg, field) {
+function showError(msg, field, focus = true) {
   const err = $("form-error");
   err.textContent = msg;
   err.hidden = false;
@@ -109,7 +116,7 @@ function showError(msg, field) {
   if (field) {
     $(field).setAttribute("aria-invalid", "true");
     $(field).setAttribute("aria-describedby", `hint-${field} form-error`);
-    $(field).focus();
+    if (focus) $(field).focus();
   }
 }
 
