@@ -3,20 +3,26 @@ import { computeDeadlines, localToday, STATUS_LABELS, DISCLAIMER, parseDate } fr
 import { buildIcs, icsEventCount } from "./ics.js";
 import { loadClaimDates, saveClaimDates, clearClaimDates } from "./claim-store.js";
 import { savedCounty } from "./counties.js";
-import { h, clear, chip, countUp, daysLeftLabel } from "./ui.js";
+import { h, clear, chip, countUp, daysLeftLabel, toast, CHECK_SVG } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("claim-form");
 const FIELDS = ["dateOfLoss", "dateReported", "proofOfLossDate", "estimateDate"];
-let fema = null;
+let fema = null; // null = no county saved; otherwise the FEMA summary for that county
 let last = null;
 
 const today = localToday();
-for (const f of FIELDS) $(f).max = addYears(today, 3);
+// Dates in this form are things that already happened, so none can be in the future.
+for (const f of FIELDS) $(f).max = today;
 const saved = loadClaimDates();
 for (const f of FIELDS) if (saved[f]) $(f).value = saved[f];
-if (saved.dateOfLoss) render(false);
-loadFemaForCounty();
+init();
+
+async function init() {
+  // Wait for FEMA (max a few seconds) so the FEMA row never flashes the wrong text.
+  await loadFemaForCounty();
+  if (saved.dateOfLoss) render(false);
+}
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -25,11 +31,18 @@ form.addEventListener("submit", (e) => {
 for (const f of FIELDS) $(f).addEventListener("change", () => { if ($("dateOfLoss").value) render(false); });
 
 $("clear-dates").addEventListener("click", () => {
+  const before = values();
+  if (!FIELDS.some((f) => before[f])) return;
   for (const f of FIELDS) $(f).value = "";
   clearClaimDates();
+  last = null;
   $("clock").hidden = true;
-  $("form-error").hidden = true;
+  hideError();
   $("dateOfLoss").focus();
+  toast("Dates cleared.", () => {
+    for (const f of FIELDS) $(f).value = before[f];
+    if (before.dateOfLoss) render(false);
+  });
 });
 
 $("ics-btn").addEventListener("click", () => {
@@ -41,7 +54,10 @@ $("ics-btn").addEventListener("click", () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $("ics-note").textContent = `Downloaded ${icsEventCount(last.items)} deadline${icsEventCount(last.items) === 1 ? "" : "s"}. Open the file to add them to your calendar, with a reminder 7 days before each.`;
+  const n = icsEventCount(last.items);
+  const note = clear($("ics-note"));
+  note.append(h("span", { class: "pop" }, CHECK_SVG()),
+    ` Downloaded ${n} deadline${n === 1 ? "" : "s"}. Open the file to add them to your calendar, with a reminder 7 days before each.`);
 });
 $("print-clock").addEventListener("click", () => window.print());
 
@@ -53,9 +69,7 @@ function values() {
 
 function render(fromSubmit) {
   const v = values();
-  const err = $("form-error");
-  err.hidden = true;
-  for (const f of FIELDS) $(f).removeAttribute("aria-invalid");
+  hideError();
   if (!v.dateOfLoss) {
     showError("Add the landfall date (date of loss) to start your claim clock.", "dateOfLoss");
     return;
@@ -65,7 +79,7 @@ function render(fromSubmit) {
   }
   const r = computeDeadlines({ ...v, today, fema });
   if (!r.ok) {
-    showError(r.error, v.dateReported ? "dateReported" : "dateOfLoss");
+    showError(r.error, FIELDS.includes(r.field) ? r.field : v.dateReported ? "dateReported" : "dateOfLoss");
     return;
   }
   saveClaimDates(v);
@@ -78,11 +92,25 @@ function render(fromSubmit) {
   if (fromSubmit) $("deadlines-h").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
+function hideError() {
+  $("form-error").hidden = true;
+  for (const f of FIELDS) {
+    $(f).removeAttribute("aria-invalid");
+    $(f).setAttribute("aria-describedby", `hint-${f}`);
+  }
+}
+
 function showError(msg, field) {
   const err = $("form-error");
   err.textContent = msg;
   err.hidden = false;
-  if (field) { $(field).setAttribute("aria-invalid", "true"); $(field).focus(); }
+  last = null;
+  $("clock").hidden = true; // never leave stale deadlines under an error
+  if (field) {
+    $(field).setAttribute("aria-invalid", "true");
+    $(field).setAttribute("aria-describedby", `hint-${field} form-error`);
+    $(field).focus();
+  }
 }
 
 function deadlineCard(it) {
@@ -102,26 +130,33 @@ function deadlineCard(it) {
     const text = { dateReported: "Add the date you reported your claim", proofOfLossDate: "Add the date your insurer got your proof-of-loss", estimateDate: "Add the date the adjuster wrote the estimate" }[it.action];
     card.append(h("button", { class: "btn no-print", type: "button", onclick: () => { $(it.action).focus(); $(it.action).scrollIntoView({ block: "center" }); } }, text));
   }
-  if (it.key === "fema" && !fema) card.append(h("a", { class: "btn no-print", href: "/" }, "Pick your county"));
+  if (it.key === "fema" && !savedCounty()) card.append(h("a", { class: "btn no-print", href: "/" }, "Pick your county"));
+  if (it.key === "fema" && fema?.state === "open") card.append(h("a", { class: "btn no-print", href: "https://www.disasterassistance.gov", rel: "noopener" }, "Apply at DisasterAssistance.gov"));
   return card;
 }
 
 async function loadFemaForCounty() {
   const c = savedCounty();
-  if (!c) return;
+  if (!c) { fema = null; return; }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
   try {
-    const res = await fetch(`/api/fema?fips=${c.fips}`, { headers: { accept: "application/json" } });
-    if (!res.ok) return;
+    const res = await fetch(`/api/fema?fips=${c.fips}`, { headers: { accept: "application/json" }, signal: ctl.signal });
+    if (!res.ok) { fema = { state: "unreachable" }; return; }
     const data = await res.json();
-    if (data.state === "open" && data.headline) {
-      fema = { state: "open", scope: data.headline.scope, lastIAFilingDate: data.headline.lastIAFilingDate, countyName: c.name };
-      if (last) render(false);
-    }
+    if (!["open", "closed", "no-individual-help", "none"].includes(data.state)) { fema = { state: "unreachable" }; return; }
+    const d = data.headline || null;
+    fema = {
+      state: data.state,
+      scope: d?.scope,
+      lastIAFilingDate: d?.lastIAFilingDate || null,
+      countyName: c.name,
+      title: d?.title,
+      declaration: d?.femaDeclarationString,
+    };
   } catch {
-    /* FEMA row stays "depends on your county" */
+    fema = { state: "unreachable" };
+  } finally {
+    clearTimeout(timer);
   }
-}
-
-function addYears(iso, n) {
-  return `${Number(iso.slice(0, 4)) + n}${iso.slice(4)}`;
 }

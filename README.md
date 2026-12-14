@@ -56,6 +56,8 @@ With the Netlify CLI, `netlify dev` runs the real functions (set env vars in `.e
 
 **Supabase JS from jsDelivr** is pinned to `@supabase/supabase-js@2.120.0` with an SRI hash computed from the npm package. To verify: `curl -s https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js | openssl dgst -sha384 -binary | openssl base64 -A` must match the `integrity` in `public/agents.html`. If you use a custom Supabase domain, add it to `connect-src` in `netlify.toml`.
 
+**CSP scope (F1):** every page gets `script-src 'self'`. Only `/agents.html` (and `/agents`) may also load the one pinned jsDelivr file, through its own exact-path header block in `netlify.toml`. Each HTML page has exactly one CSP block, so a looser CSP never gets intersected with a strict one. There is no CSP on `/*`; a new page needs its own block.
+
 ## Security in one paragraph
 Only `super_admin` can use the Agents page and every agent function re-checks the token and role on the server. Agents may change only `public/**` (not `_headers`, `_redirects`, `sw.js`, `js/auth.js`, `agents.html`, `js/agents.js`, `css/app.css` or vendored libraries) and their own `knowledge/<agent>/` folder; the allow-list rejects case tricks, URL-encoding and `..`. The server picks the model and caps reply length. Rollback runbook: `docs/06-agent-console.md`. Decisions: `docs/decisions.md`.
 

@@ -16,10 +16,24 @@ if (saved) select.value = saved.fips;
 
 select.addEventListener("change", () => {
   const c = countyByFips(select.value);
-  if (!c) return;
+  if (!c) {
+    // Back to the placeholder: stop any in-flight loads and clear both cards.
+    femaSeq++; alertSeq++;
+    clear($("fema-chip")); clear($("alerts-chip"));
+    clear($("fema-body")).append(h("p", { class: "muted" }, "Pick your county to see if FEMA individual help is open."));
+    clear($("alerts-body")).append(h("p", { class: "muted" }, "Pick your county to see active weather alerts."));
+    $("county-note").textContent = "We remember your county on this phone only.";
+    return;
+  }
   saveCounty(c.fips);
   $("county-note").textContent = `Saved: ${c.name} County. We remember it on this phone only.`;
   loadCounty(c);
+});
+
+// Back online: reload the county so stale or "couldn't reach" cards refresh by themselves.
+window.addEventListener("online", () => {
+  const c = countyByFips(select.value);
+  if (c) loadCounty(c);
 });
 
 if (saved) loadCounty(saved);
@@ -114,13 +128,17 @@ function renderFema(c, data, staleNote) {
     chipEl.append(chip("closed", "Closed"));
     body.append(h("p", { class: "status-line" }, "The last day to apply has passed."),
       h("p", { class: "muted" }, title),
-      h("p", {}, `The last day to apply for individual help was ${formatDate(d.lastIAFilingDate)}.`),
+      h("p", {}, `The last day to apply for individual help was ${formatDate(d.lastIAFilingDate)}. Check the FEMA disaster page in case the date was extended.`),
       links(false));
   } else if (data.state === "no-individual-help") {
     chipEl.append(chip("info", "No individual help"));
-    body.append(h("p", { class: "status-line" }, "Declared, but no individual help here."),
+    const msg = d.scope === "statewide"
+      ? "There is a statewide declaration, but it doesn't include individual help so far. Check back."
+      : `FEMA's declaration for ${c.name} County doesn't include individual help so far. Counties are sometimes added later, so check back.`;
+    body.append(h("p", { class: "status-line" }, "Declared, but no individual help for this county yet."),
       h("p", { class: "muted" }, title),
-      h("p", { class: "small" }, `FEMA's declaration for ${c.name} County doesn't include individual help. Public assistance goes to local governments, not households.`),
+      h("p", { class: "small" }, msg),
+      d.publicAssistance ? h("p", { class: "small" }, "Public assistance goes to local governments, not households.") : null,
       links(false));
   } else {
     chipEl.append(chip("unknown", "Not declared"));

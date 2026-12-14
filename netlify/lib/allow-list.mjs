@@ -12,8 +12,12 @@ export const DENIED_FILES = new Set([
   "public/agents.html",
   "public/js/agents.js",
   "public/css/app.css", // D18: a CSS change could hide parts of a later diff on the Agents page
+  "public/js/pwa.js", // D19: registers the service worker on every page
 ]);
-const DENIED_PREFIXES = ["public/_headers/", "public/_redirects/"];
+// D19 (N7): anything that could pass for the Agents page (public/agents2.html, public/agents/x.html, ...).
+const DENIED_PREFIXES = ["public/_headers/", "public/_redirects/", "public/agents"];
+// D19: no new top-level scripts in public/ (a root-scoped script could be registered as a second service worker).
+const TOP_LEVEL_SCRIPT = /^public\/[^/]+\.(m?js|cjs)$/i;
 
 /** Vendored libraries: anything in a vendor/ folder, or any minified bundle. */
 function isVendored(lower) {
@@ -42,6 +46,7 @@ export function checkPath(path, agent) {
 
   const lower = path.toLowerCase();
   if (DENIED_FILES.has(lower) || DENIED_PREFIXES.some((p) => lower.startsWith(p))) return deny("this file is protected (decision D10)");
+  if (TOP_LEVEL_SCRIPT.test(path)) return deny("scripts directly inside public/ are protected (decision D19)");
   if (isVendored(lower)) return deny("vendored libraries are protected (decision D10)");
 
   const [top] = segments;

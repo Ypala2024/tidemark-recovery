@@ -72,8 +72,18 @@ export function addRoom(log, name) {
   return { ok: true, room };
 }
 
+/** Removes a room; returns { room, index } so it can be put back (Undo), or null. */
 export function removeRoom(log, roomId) {
-  log.rooms = log.rooms.filter((r) => r.id !== roomId);
+  const index = log.rooms.findIndex((r) => r.id === roomId);
+  if (index < 0) return null;
+  const [room] = log.rooms.splice(index, 1);
+  return { room, index };
+}
+
+export function restoreRoom(log, room, index) {
+  if (log.rooms.some((r) => r.id === room.id) || log.rooms.length >= LIMITS.rooms) return false;
+  log.rooms.splice(Math.min(index, log.rooms.length), 0, room);
+  return true;
 }
 
 export function addItem(log, roomId, { name, description, value, photo }) {
@@ -89,9 +99,33 @@ export function addItem(log, roomId, { name, description, value, photo }) {
   return { ok: true, item };
 }
 
+/** Edit an item in place (same checks as addItem). */
+export function updateItem(log, roomId, itemId, { name, description, value, photo }) {
+  const room = log.rooms.find((r) => r.id === roomId);
+  const item = room?.items.find((i) => i.id === itemId);
+  if (!item) return { ok: false, error: "That item is gone." };
+  const n = str(name, LIMITS.item);
+  if (!n) return { ok: false, error: "Name the item, for example \"Sofa\" or \"Drywall\"." };
+  const cents = parseMoney(value);
+  if (cents === null) return { ok: false, error: "Enter the value as a number, like 450 or 1,200.50." };
+  Object.assign(item, { name: n, description: str(description, LIMITS.description), cents, photo: photo === true });
+  return { ok: true, item };
+}
+
+/** Removes an item; returns { item, index } so it can be put back (Undo), or null. */
 export function removeItem(log, roomId, itemId) {
   const room = log.rooms.find((r) => r.id === roomId);
-  if (room) room.items = room.items.filter((i) => i.id !== itemId);
+  const index = room ? room.items.findIndex((i) => i.id === itemId) : -1;
+  if (index < 0) return null;
+  const [item] = room.items.splice(index, 1);
+  return { item, index };
+}
+
+export function restoreItem(log, roomId, item, index) {
+  const room = log.rooms.find((r) => r.id === roomId);
+  if (!room || room.items.some((i) => i.id === item.id) || room.items.length >= LIMITS.itemsPerRoom) return false;
+  room.items.splice(Math.min(index, room.items.length), 0, item);
+  return true;
 }
 
 export function roomTotal(room) {

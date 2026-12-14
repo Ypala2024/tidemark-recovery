@@ -8,6 +8,8 @@ import { createLimiter, HOUR } from "../lib/rate-limit.mjs";
 
 const BRANCH = "main"; // decision D6: hard-coded, never from the request
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+// 5 files x 200 KB, with room for JSON escaping (N4).
+export const MAX_BODY = 2_200_000;
 const defaultLimiter = createLimiter([{ windowMs: HOUR, max: 10 }]);
 
 export const contentsUrl = (repo, path) =>
@@ -23,7 +25,7 @@ export function makeAgentCommitHandler({ fetchImpl = fetch, getEnv = env, enable
     const rl = limiter.take(`commit:${who.user.id}`);
     if (!rl.ok) return json(429, { error: `Too many commits. Try again in ${rl.retryAfter} seconds.` }, { ...NO_STORE, "retry-after": String(rl.retryAfter) });
 
-    const body = await readJson(req, 1_200_000);
+    const body = await readJson(req, MAX_BODY);
     if (!body.ok) return body.response;
     const { agent: name, summary, files } = body.data || {};
     const base = root || findRoot();

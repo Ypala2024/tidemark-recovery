@@ -26,18 +26,36 @@ export const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-mot
 
 /** Count up to n (micro-interaction from hig-ux-flows); instant when reduced motion is on. */
 export function countUp(el, n, suffix = "") {
+  // The animating number is hidden from screen readers; they get the final text once.
+  const anim = h("span", { "aria-hidden": "true" });
+  const final = h("span", { class: "visually-hidden" }, `${n}${suffix}`);
+  clear(el).append(anim, final);
   if (reducedMotion() || n <= 0 || n > 2000) {
-    el.textContent = `${n}${suffix}`;
+    anim.textContent = `${n}${suffix}`;
     return;
   }
   const start = performance.now();
   const dur = Math.min(900, 300 + n * 4);
   const step = (t) => {
     const p = Math.min(1, (t - start) / dur);
-    el.textContent = `${Math.round(n * (1 - Math.pow(1 - p, 3)))}${suffix}`;
+    anim.textContent = `${Math.round(n * (1 - Math.pow(1 - p, 3)))}${suffix}`;
     if (p < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+/** Toast with an inline Undo, auto-dismissed after `ms` (default 8 s). One toast at a time. */
+export function toast(message, onUndo, ms = 8000) {
+  document.querySelector(".toast")?.remove();
+  const t = h("div", { class: "toast", role: "status" }, h("span", {}, message));
+  let timer;
+  const close = () => { clearTimeout(timer); t.remove(); };
+  if (onUndo) {
+    t.append(" ", h("button", { class: "linkbtn", type: "button", onclick: () => { close(); onUndo(); } }, "Undo"));
+  }
+  document.body.append(t);
+  timer = setTimeout(close, ms);
+  return close;
 }
 
 export function chip(cls, label) {

@@ -21,7 +21,6 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar glass">
     <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
-    <a class="top-link" href="/agents.html">Agents</a>
   </header>
   <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
   <main id="main">
@@ -33,43 +32,47 @@
 
     <form id="claim-form" class="card glass no-print" novalidate>
       <div class="field">
-        <label for="dateOfLoss">Landfall date (date of loss)<span class="hint">For storms, the date of loss is the landfall date or the date NOAA verifies the event.</span></label>
-        <input type="date" id="dateOfLoss" name="dateOfLoss" required>
+        <label for="dateOfLoss">Landfall date (date of loss)</label>
+        <span class="hint" id="hint-dateOfLoss">For storms, the date of loss is the landfall date or the date NOAA verifies the event.</span>
+        <input type="date" id="dateOfLoss" name="dateOfLoss" required aria-describedby="hint-dateOfLoss">
       </div>
       <div class="field">
-        <label for="dateReported">Date you reported your claim to your insurer<span class="hint">Leave it empty if you haven't reported yet.</span></label>
-        <input type="date" id="dateReported" name="dateReported">
+        <label for="dateReported">Date you reported your claim to your insurer</label>
+        <span class="hint" id="hint-dateReported">Leave it empty if you haven't reported yet.</span>
+        <input type="date" id="dateReported" name="dateReported" aria-describedby="hint-dateReported">
       </div>
       <div class="field">
-        <label for="proofOfLossDate">Date your insurer got your proof-of-loss<span class="hint">Optional</span></label>
-        <input type="date" id="proofOfLossDate" name="proofOfLossDate">
+        <label for="proofOfLossDate">Date your insurer got your proof-of-loss</label>
+        <span class="hint" id="hint-proofOfLossDate">Optional</span>
+        <input type="date" id="proofOfLossDate" name="proofOfLossDate" aria-describedby="hint-proofOfLossDate">
       </div>
       <div class="field">
-        <label for="estimateDate">Date your insurer's adjuster wrote the estimate<span class="hint">Optional</span></label>
-        <input type="date" id="estimateDate" name="estimateDate">
+        <label for="estimateDate">Date your insurer's adjuster wrote the estimate</label>
+        <span class="hint" id="hint-estimateDate">Optional</span>
+        <input type="date" id="estimateDate" name="estimateDate" aria-describedby="hint-estimateDate">
       </div>
+      <p id="form-error" class="notice error" role="alert" hidden></p>
       <div class="row">
         <button class="btn primary" type="submit">Show my deadlines</button>
-        <button class="btn" type="button" id="clear-dates">Clear dates</button>
+        <button class="linkbtn" type="button" id="clear-dates">Clear dates</button>
       </div>
       <p class="small">Your dates are saved on this phone only.</p>
-      <p id="form-error" class="notice error" role="alert" hidden></p>
     </form>
 
     <section id="clock" aria-labelledby="deadlines-h" hidden>
       <h2 id="deadlines-h">Your deadlines</h2>
       <p id="clock-header" class="muted"></p>
-      <div id="clock-list" aria-live="polite"></div>
+      <div id="clock-list"></div>
       <div class="row no-print" id="clock-actions">
-        <button class="btn primary" type="button" id="ics-btn">Add to calendar (.ics)</button>
+        <button class="btn primary" type="button" id="ics-btn">Add to my calendar</button>
         <button class="btn" type="button" id="print-clock">Print</button>
       </div>
-      <p class="small" id="ics-note"></p>
+      <p class="small" id="ics-note" role="status"></p>
       <p class="disclaimer">General information, not legal advice. Your policy may have other deadlines. Talk to your insurer or a licensed professional.</p>
     </section>
   </main>
   <footer class="site">
-    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a> · <a class="owner-link" href="/agents.html">Owner sign-in</a></p>
   </footer>
   <nav class="tabbar glass" aria-label="Main">
     <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>

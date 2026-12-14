@@ -82,6 +82,8 @@ export const STATUS_LABELS = {
 
 const cite = (section) => `§${section}, ${STATUTE_YEAR}`;
 const PASSED_INSURER = " This date has passed. If you haven't heard back, ask your insurer in writing.";
+const PASSED_YOU = " This date has passed. Talk to your insurer or a licensed professional about your options.";
+const withPassedYou = (row) => (row.status === "passed" ? { ...row, text: row.text + PASSED_YOU } : row);
 
 /**
  * Build the claim clock.
@@ -92,18 +94,27 @@ const PASSED_INSURER = " This date has passed. If you haven't heard back, ask yo
  * @param {string} [input.estimateDate]   date the insurer's adjuster wrote the estimate
  * @param {string} input.today            YYYY-MM-DD
  * @param {object} [input.fema]           { state: "open"|..., lastIAFilingDate, scope, countyName }
- * @returns {{ok:boolean, error?:string, header?:string, items?:object[], disclaimer:string}}
+ * @returns {{ok:true, header:string, items:object[], disclaimer:string} |
+ *           {ok:false, error:string, field:"dateOfLoss"|"today"|"dateReported"|"proofOfLossDate"|"estimateDate", disclaimer:string}}
+ *   On error, `field` names the input that failed so the page can point aria-describedby at it.
  */
 export function computeDeadlines(input) {
+  const fail = (field, error) => ({ ok: false, error, field, disclaimer: DISCLAIMER });
   const loss = parseDate(input?.dateOfLoss);
   const today = parseDate(input?.today);
-  if (!loss) return { ok: false, error: "Add the landfall date (date of loss) to start your claim clock.", disclaimer: DISCLAIMER };
-  if (!today) return { ok: false, error: "Today's date is missing.", disclaimer: DISCLAIMER };
+  if (!loss) return fail("dateOfLoss", "Add the landfall date (date of loss) to start your claim clock.");
+  if (!today) return fail("today", "Today's date is missing.");
+  if (loss > today) return fail("dateOfLoss", "The date of loss can't be after today.");
 
   const reported = parseDate(input.dateReported);
   const proof = parseDate(input.proofOfLossDate);
   const estimate = parseDate(input.estimateDate);
-  if (reported && reported < loss) return { ok: false, error: "The date you reported is before the date of loss. Check both dates.", disclaimer: DISCLAIMER };
+  if (reported && reported > today) return fail("dateReported", "The date you reported can't be after today. Check it and try again.");
+  if (reported && reported < loss) return fail("dateReported", "The date you reported is before the date of loss. Check both dates.");
+  for (const [field, d] of [["proofOfLossDate", proof], ["estimateDate", estimate]]) {
+    if (d && d > today) return fail(field, "This date can't be after today.");
+    if (d && d < loss) return fail(field, "This date is before the date of loss. Check both dates.");
+  }
 
   const items = [];
   const dated = (base) => {
@@ -122,16 +133,16 @@ export function computeDeadlines(input) {
       row.status = "done";
       row.text += ` You reported on ${formatDate(reported)}.`;
     }
-    items.push(row);
+    items.push(withPassedYou(row));
   }
 
   // 2. Reopen a claim (homeowner)
-  items.push(dated({ key: "reopen", title: "Reopen a claim", whose: "you", statute: cite("627.70132(2)"), due: addMonths(loss, 12),
-    text: "If you need to reopen a closed claim, report it within 1 year of the date of loss." }));
+  items.push(withPassedYou(dated({ key: "reopen", title: "Reopen a claim", whose: "you", statute: cite("627.70132(2)"), due: addMonths(loss, 12),
+    text: "If you need to reopen a closed claim, report it within 1 year of the date of loss." })));
 
   // 3. Supplemental claim (homeowner)
-  items.push(dated({ key: "supplemental", title: "Supplemental claim", whose: "you", statute: cite("627.70132(2)"), due: addMonths(loss, 18),
-    text: "If you find more damage from this storm, report a supplemental claim within 18 months of the date of loss." }));
+  items.push(withPassedYou(dated({ key: "supplemental", title: "Supplemental claim", whose: "you", statute: cite("627.70132(2)"), due: addMonths(loss, 18),
+    text: "If you find more damage from this storm, report a supplemental claim within 18 months of the date of loss." })));
 
   // 4. Insurer acknowledges (insurer)
   {
@@ -199,16 +210,56 @@ export function computeDeadlines(input) {
   };
 }
 
+/** OpenFEMA titles arrive in capitals ("HURRICANE MILTON"); show them as "Hurricane Milton". */
+function niceTitle(title) {
+  const t = typeof title === "string" ? title.trim() : "";
+  if (!t || t !== t.toUpperCase()) return t;
+  return t.toLowerCase().replace(/(^|[\s(/-])([a-z])/g, (_, sep, c) => sep + c.toUpperCase());
+}
+
+/** " for Hurricane Milton (DR-4834-FL)", " for Hurricane Milton", " (DR-4834-FL)" or "". */
+function disasterName(fema) {
+  const title = niceTitle(fema.title);
+  const decl = typeof fema.declaration === "string" ? fema.declaration.trim() : "";
+  return `${title ? ` for ${title}` : ""}${decl ? ` (${decl})` : ""}`;
+}
+
+/**
+ * FEMA row. `fema` is one of:
+ *   null/undefined                       no county picked
+ *   {state:"open", scope, lastIAFilingDate, countyName, title, declaration}
+ *   {state:"closed", scope, lastIAFilingDate, countyName, title, declaration}
+ *   {state:"no-individual-help", countyName, scope}
+ *   {state:"none", countyName}
+ *   {state:"unreachable"}               never says "not declared" (D13)
+ */
 function femaRow(fema, today) {
   const base = { key: "fema", title: "FEMA help", whose: "you", statute: `${FEMA_SOURCE}. ${FEMA_NOT_ENDORSED}` };
-  if (fema && fema.state === "open") {
-    const where = fema.scope === "statewide" ? "FEMA help is open statewide in Florida." : "FEMA help is open for your county.";
-    const text = `${where} Apply at disasterassistance.gov.`;
+  const wait = (dateLine, chip, text) => ({ ...base, due: null, dateLine, status: "waiting", chip, daysLeft: null, text });
+  const state = fema?.state;
+
+  if (state === "open") {
+    const where = fema.scope === "statewide" ? "statewide in Florida" : "for your county";
+    const text = `FEMA help is open ${where}${disasterName(fema)}. Apply at disasterassistance.gov.`;
     const last = parseDate(fema.lastIAFilingDate);
-    if (!last) return { ...base, due: null, dateLine: "Last day not set by FEMA yet", status: "waiting", chip: "Not set yet", daysLeft: null, text };
+    if (!last) return wait("Last day not set by FEMA yet", "Not set yet", text);
     const status = statusFor(last, today);
     return { ...base, due: isoDate(last), dateLine: `Apply by ${formatDate(last)}`, status, daysLeft: daysBetween(today, last), text };
   }
-  return { ...base, due: null, dateLine: "Depends on your county", status: "waiting", chip: "Not known yet", daysLeft: null,
-    text: "Whether FEMA help is open, and the last day to apply, depends on your county's disaster declaration. Pick your county to check." };
+  if (state === "closed") {
+    const last = parseDate(fema.lastIAFilingDate);
+    const check = " Check the FEMA disaster page in case the date was extended.";
+    if (!last) return { ...base, due: null, dateLine: "Last day has passed", status: "passed", daysLeft: null,
+      text: `The last day to apply for FEMA individual help in your county has passed.${check}` };
+    return { ...base, due: isoDate(last), dateLine: `Last day was ${formatDate(last)}`, status: "passed", daysLeft: daysBetween(today, last),
+      text: `The last day to apply for FEMA individual help in your county was ${formatDate(last)}.${check}` };
+  }
+  if (state === "no-individual-help") return wait("Waiting on a date", "Not added yet",
+    "FEMA hasn't added individual help for your county yet. Check the Home screen for updates.");
+  if (state === "none") return wait("Waiting on a date", "No declaration yet",
+    "No FEMA declaration for your county yet. Declarations can come later, so check back.");
+  if (state === "unreachable") return wait("Couldn't reach FEMA", "Couldn't check",
+    "Couldn't reach FEMA. That doesn't mean help isn't open.");
+  return wait("Depends on your county", "Not known yet",
+    "Whether FEMA help is open, and the last day to apply, depends on your county's disaster declaration. Pick your county to check.");
 }

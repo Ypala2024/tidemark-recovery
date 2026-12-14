@@ -134,6 +134,113 @@ test("bad input is refused with a plain message", () => {
   assert.match(r.error, /before the date of loss/);
 });
 
+test("F1: date of loss after today is refused, field dateOfLoss", () => {
+  const r = computeDeadlines({ dateOfLoss: "2026-12-15", today: TODAY });
+  assert.deepEqual(r, { ok: false, error: "The date of loss can't be after today.", field: "dateOfLoss", disclaimer: DISCLAIMER });
+  assert.equal(computeDeadlines({ dateOfLoss: "2026-12-14", today: TODAY }).ok, true, "today itself is allowed");
+});
+
+test("F1: missing date of loss and bad today name their field", () => {
+  assert.equal(computeDeadlines({ today: TODAY }).field, "dateOfLoss");
+  assert.equal(computeDeadlines({ dateOfLoss: "2026-10-09" }).field, "today");
+});
+
+test("F1: date reported after today is refused, field dateReported", () => {
+  const r = scenario({ dateReported: "2026-12-15" });
+  assert.deepEqual(r, { ok: false, error: "The date you reported can't be after today. Check it and try again.", field: "dateReported", disclaimer: DISCLAIMER });
+  assert.equal(scenario({ dateReported: TODAY }).ok, true);
+});
+
+test("F1: date reported before date of loss names field dateReported", () => {
+  const r = scenario({ dateReported: "2026-10-01" });
+  assert.equal(r.field, "dateReported");
+  assert.equal(r.error, "The date you reported is before the date of loss. Check both dates.");
+});
+
+test("F1: proof-of-loss and estimate dates after today are refused", () => {
+  for (const field of ["proofOfLossDate", "estimateDate"]) {
+    const r = scenario({ [field]: "2027-01-02" });
+    assert.deepEqual(r, { ok: false, error: "This date can't be after today.", field, disclaimer: DISCLAIMER }, field);
+    assert.equal(scenario({ [field]: TODAY }).ok, true, field);
+  }
+});
+
+test("F1: proof-of-loss and estimate dates before the date of loss are refused", () => {
+  for (const field of ["proofOfLossDate", "estimateDate"]) {
+    const r = scenario({ [field]: "2026-10-08" });
+    assert.deepEqual(r, { ok: false, error: "This date is before the date of loss. Check both dates.", field, disclaimer: DISCLAIMER }, field);
+    assert.equal(scenario({ [field]: "2026-10-09" }).ok, true, field);
+  }
+});
+
+test("N1: passed homeowner rows add talk-to-a-professional wording; done and upcoming rows do not", () => {
+  // loss 20 Jun 2025: notice/reopen 20 Jun 2026 (passed), supplemental 20 Dec 2026 (soon)
+  const old = byKey(computeDeadlines({ dateOfLoss: "2025-06-20", today: TODAY }));
+  const tail = " This date has passed. Talk to your insurer or a licensed professional about your options.";
+  for (const k of ["notice", "reopen"]) {
+    assert.equal(old[k].status, "passed", k);
+    assert.ok(old[k].text.endsWith(tail), k);
+  }
+  assert.equal(old.supplemental.status, "soon");
+  assert.ok(!old.supplemental.text.includes("This date has passed"));
+  const r = byKey(scenario());
+  assert.equal(r.notice.status, "done");
+  assert.ok(!r.notice.text.includes("This date has passed"));
+  assert.ok(!r.reopen.text.includes("This date has passed"));
+});
+
+const fema = (f) => byKey(scenario({ fema: f })).fema;
+
+test("FEMA open (county): names the disaster and declaration, apply by date", () => {
+  const r = fema({ state: "open", scope: "county", lastIAFilingDate: "2027-01-25", countyName: "Lee", title: "Hurricane Nadia", declaration: "DR-4957-FL" });
+  assert.equal(r.text, "FEMA help is open for your county for Hurricane Nadia (DR-4957-FL). Apply at disasterassistance.gov.");
+  assert.equal(r.dateLine, "Apply by 25 Jan 2027");
+  assert.equal(r.status, "upcoming");
+});
+
+test("FEMA open (statewide): says statewide in Florida; all-caps title is tidied", () => {
+  const r = fema({ state: "open", scope: "statewide", lastIAFilingDate: null, title: "HURRICANE NADIA", declaration: "DR-4957-FL" });
+  assert.equal(r.text, "FEMA help is open statewide in Florida for Hurricane Nadia (DR-4957-FL). Apply at disasterassistance.gov.");
+  assert.equal(r.status, "waiting");
+  assert.equal(r.chip, "Not set yet");
+});
+
+test("FEMA open: missing title or declaration is left out gracefully", () => {
+  assert.equal(fema({ state: "open", scope: "county", declaration: "DR-4957-FL" }).text, "FEMA help is open for your county (DR-4957-FL). Apply at disasterassistance.gov.");
+  assert.equal(fema({ state: "open", scope: "county", title: "Hurricane Nadia" }).text, "FEMA help is open for your county for Hurricane Nadia. Apply at disasterassistance.gov.");
+  assert.equal(fema({ state: "open", scope: "county" }).text, "FEMA help is open for your county. Apply at disasterassistance.gov.");
+});
+
+test("FEMA closed: last day was <date>, status passed", () => {
+  const r = fema({ state: "closed", scope: "county", lastIAFilingDate: "2026-11-30", countyName: "Lee", title: "Hurricane Nadia", declaration: "DR-4957-FL" });
+  assert.equal(r.text, "The last day to apply for FEMA individual help in your county was 30 Nov 2026. Check the FEMA disaster page in case the date was extended.");
+  assert.equal(r.status, "passed");
+  assert.equal(r.dateLine, "Last day was 30 Nov 2026");
+  assert.equal(r.daysLeft, -14);
+  assert.equal(fema({ state: "closed" }).status, "passed");
+});
+
+test("FEMA no-individual-help, none, unreachable: plain wording, waiting chip", () => {
+  const n = fema({ state: "no-individual-help", countyName: "Lee", scope: "county" });
+  assert.match(n.text, /FEMA hasn't added individual help for your county yet\. Check the Home screen for updates\./);
+  assert.equal(n.status, "waiting");
+  const none = fema({ state: "none", countyName: "Lee" });
+  assert.match(none.text, /No FEMA declaration for your county yet\. Declarations can come later, so check back\./);
+  assert.equal(none.status, "waiting");
+  const u = fema({ state: "unreachable" });
+  assert.equal(u.text, "Couldn't reach FEMA. That doesn't mean help isn't open.");
+  assert.equal(u.status, "waiting");
+  for (const s of [u.text, u.dateLine, u.chip]) assert.ok(!/not declared/i.test(s), s);
+});
+
+test("FEMA no county picked (null/undefined): pick your county", () => {
+  for (const f of [null, undefined]) {
+    const r = fema(f);
+    assert.match(r.text, /Pick your county to check\./);
+    assert.equal(r.chip, "Not known yet");
+  }
+});
+
 test("formatDate uses the 9 Oct 2027 style", () => {
   assert.equal(formatDate("2027-10-09"), "9 Oct 2027");
   assert.equal(formatDate("2027-01-25T00:00:00.000Z"), "25 Jan 2027");

@@ -21,11 +21,10 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar glass">
     <a class="brand" href="/"><img src="/icons/icon-192.png" alt="" width="32" height="32">Tidemark Recovery</a>
-    <a class="top-link" href="/agents.html">Agents</a>
   </header>
   <div class="offline-banner notice" id="offline-banner" role="status" hidden>You're offline. Showing what's saved on this phone.</div>
   <main id="main">
-    <section class="page-intro">
+    <section class="page-intro no-print">
       <h1>Damage log</h1>
       <p>Room by room. It stays on this phone and is never uploaded. Photos stay in your camera roll: here you just mark that you took one.</p>
     </section>
@@ -38,9 +37,11 @@
     <section class="card glass" aria-labelledby="total-h">
       <div class="total-bar"><h2 id="total-h">Total estimated value</h2><span class="amount" id="grand-total">$0.00</span></div>
       <p class="small" id="total-count">No items yet.</p>
+      <p id="save-error" class="notice error no-print" role="alert" hidden></p>
       <div class="row no-print">
-        <button class="btn primary" type="button" id="print-btn">Print / Save as PDF</button>
+        <button class="btn primary" type="button" id="print-btn" aria-describedby="print-hint" disabled>Print / Save as PDF</button>
       </div>
+      <p class="small no-print" id="print-hint">Add an item to print.</p>
     </section>
 
     <section class="card glass no-print" aria-labelledby="addroom-h">
@@ -50,7 +51,7 @@
           <label for="room-name">Room name</label>
           <input type="text" id="room-name" name="room" maxlength="60" autocomplete="off" placeholder="Kitchen">
         </div>
-        <div class="quick-rooms" id="quick-rooms" aria-label="Quick picks"></div>
+        <div class="quick-rooms" id="quick-rooms" role="group" aria-label="Quick picks"></div>
         <div class="row">
           <button class="btn primary" type="submit">Add room</button>
           <span id="room-saved" class="saved-pop" role="status" aria-live="polite"></span>
@@ -63,8 +64,9 @@
     <section class="card glass no-print" aria-labelledby="details-h">
       <h2 id="details-h">Claim details for the printout</h2>
       <div class="field">
-        <label for="claim-number">Claim number<span class="hint">Optional. Saved on this phone only.</span></label>
-        <input type="text" id="claim-number" maxlength="40" autocomplete="off">
+        <label for="claim-number">Claim number</label>
+        <span class="hint" id="hint-claim-number">Optional. Saved on this phone only.</span>
+        <input type="text" id="claim-number" maxlength="40" autocomplete="off" aria-describedby="hint-claim-number">
       </div>
     </section>
 
@@ -75,7 +77,7 @@
     </section>
   </main>
   <footer class="site">
-    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a></p>
+    <p>Tidemark Recovery is general information, not legal advice. Your damage log stays on this device. <a href="/resources.html">Sources</a> · <a href="/how.html">How it works</a> · <a class="owner-link" href="/agents.html">Owner sign-in</a></p>
   </footer>
   <nav class="tabbar glass" aria-label="Main">
     <a href="/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></a>
